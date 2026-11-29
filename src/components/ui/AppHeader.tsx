@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Settings, Syringe } from 'lucide-react-native';
+import { ArrowLeft, Pill, Settings } from 'lucide-react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { APP } from '@/lib/demo-data';
 
@@ -25,31 +25,33 @@ export function AppHeader({ back = false, onBack, right }: Props) {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        {back ? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => {
-              if (onBack) {
-                onBack();
-                return;
-              }
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace('/');
-              }
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-          >
-            <ArrowLeft size={22} color={Colors.text} />
-          </Pressable>
-        ) : null}
+        <View style={styles.side}>
+          {back ? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => {
+                if (onBack) {
+                  onBack();
+                  return;
+                }
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/');
+                }
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <ArrowLeft size={22} color={Colors.text} />
+            </Pressable>
+          ) : null}
+        </View>
 
         <View style={styles.brand} accessibilityRole="header">
           <View style={styles.logo}>
-            <Syringe size={20} color={Colors.white} />
+            <Pill size={22} color={Colors.white} />
           </View>
           <View style={styles.brandText}>
             <View style={styles.nameRow}>
@@ -64,19 +66,19 @@ export function AppHeader({ back = false, onBack, right }: Props) {
           </View>
         </View>
 
-        <View style={styles.spacer} />
-
-        {right ?? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => router.push('/configuracion')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Ajustes"
-          >
-            <Settings size={20} color={Colors.text} />
-          </Pressable>
-        )}
+        <View style={styles.side}>
+          {right ?? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => router.push('/configuracion')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Ajustes"
+            >
+              <Settings size={20} color={Colors.text} />
+            </Pressable>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -94,7 +96,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.gutter,
     paddingVertical: Spacing.two,
-    gap: Spacing.two,
+  },
+  side: {
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconButton: {
     width: 44,
@@ -105,10 +111,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brand: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.two,
-    flexShrink: 1,
   },
   logo: {
     width: 44,
@@ -127,16 +135,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   dot: {
-    width: 6,
-    height: 6,
+    width: 8,
+    height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Colors.success.accent,
   },
   pharmacy: {
-    fontSize: Typography.scale.label,
+    fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilySemiBold,
     color: Colors.textSecondary,
     marginTop: 1,
   },
-  spacer: { flex: 1 },
 });

@@ -42,10 +42,13 @@ export function GlobalTabBar({ active = 'vencimientos' }: Props) {
         return (
           <Pressable
             key={key}
-            onPress={() => go(href)}
+            onPress={() => {
+              // Ya estás en esta sección: no tiene sentido volver al Dashboard.
+              if (!selected) go(href);
+            }}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            accessibilityLabel={label}
+            accessibilityLabel={selected ? `${label}, sección actual` : label}
             style={styles.item}
           >
             <Icon size={22} color={selected ? Colors.primary : Colors.textTertiary} />
