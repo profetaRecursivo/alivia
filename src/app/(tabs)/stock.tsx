@@ -27,7 +27,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
-import { AppHeader, Badge, Card, Chip, EmptyState, Screen } from '@/components/ui';
+import { AppHeader, Badge, Card, Chip, EmptyState } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { FiltroStockSheet, EMPTY_FILTERS } from '@/components/FiltroStockSheet';
 import type { FiltroStock } from '@/components/FiltroStockSheet';
@@ -340,17 +340,10 @@ export default function StockScreen() {
   /* Render                                                            */
   /* ---------------------------------------------------------------- */
   return (
-    <Screen
-      header={
-        <>
-          <AppHeader />
-          <SyncBanner />
-        </>
-      }
-      scroll={false}
-      bleed
-      bottomInset={false}
-    >
+    <View style={styles.root}>
+      <AppHeader />
+      <SyncBanner />
+
       {/* Sección superior (título + buscador + chips + subheader) */}
       <View style={styles.topSection}>
         {/* Título */}
@@ -539,7 +532,7 @@ export default function StockScreen() {
         onClose={() => setFilterOpen(false)}
         query={query}
       />
-    </Screen>
+    </View>
   );
 }
 
@@ -548,6 +541,10 @@ export default function StockScreen() {
 /* ------------------------------------------------------------------ */
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: Colors.canvas,
+  },
   /* Sección superior */
   topSection: {
     paddingHorizontal: Spacing.gutter,
