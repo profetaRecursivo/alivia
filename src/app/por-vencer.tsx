@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, History, PackageSearch, X } from 'lucide-react-native';
 import {
@@ -14,7 +22,7 @@ import {
 } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { bandForDays, toneForDays } from '@/lib/demo-data';
+import { bandForDays, toneForDays, type Lot } from '@/lib/demo-data';
 import { daysLabel, formatQty } from '@/lib/format';
 import { undoLast, useHydrated, useLots } from '@/lib/repository';
 import { useUndoSnackbar } from '@/hooks/use-undo-snackbar';
@@ -119,6 +127,12 @@ export default function PorVencerScreen() {
   const lots = useLots();
   const hydrated = useHydrated();
   const [activeTab, setActiveTab] = useState<Tab>(() => normalizeTab(tabParam));
+  const [tabsWidth, setTabsWidth] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [indicatorX] = useState(() => new Animated.Value(0));
+  const [listOpacity] = useState(() => new Animated.Value(1));
+  const [listOffsetY] = useState(() => new Animated.Value(0));
+  const listRef = useRef<FlatList<Lot>>(null);
   const { visible: undoVisible, message: undoMessage, show: showUndo, runUndo } =
     useUndoSnackbar();
 
@@ -132,6 +146,60 @@ export default function PorVencerScreen() {
       },
     });
   }, [undoParam, showUndo]);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(enabled);
+      })
+      .catch(() => {
+        // Si el sistema no responde, se mantiene la animación.
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const tabWidth =
+    tabsWidth > 0 ? (tabsWidth - Spacing.xs * 4) / TABS.length : 0;
+
+  useEffect(() => {
+    const target = TABS.indexOf(activeTab) * (tabWidth + Spacing.xs);
+    if (reduceMotion || tabWidth === 0) {
+      indicatorX.setValue(target);
+      return;
+    }
+    Animated.spring(indicatorX, {
+      toValue: target,
+      useNativeDriver: true,
+      friction: 9,
+      tension: 90,
+    }).start();
+  }, [activeTab, indicatorX, reduceMotion, tabWidth]);
+
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    if (reduceMotion) {
+      listOpacity.setValue(1);
+      listOffsetY.setValue(0);
+      return;
+    }
+    listOpacity.setValue(0);
+    listOffsetY.setValue(6);
+    Animated.parallel([
+      Animated.timing(listOpacity, {
+        toValue: 1,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(listOffsetY, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [activeTab, listOffsetY, listOpacity, reduceMotion]);
 
   const counts = useMemo(() => {
     const result: Record<Tab, number> = { '15': 0, '30': 0, '60': 0 };
@@ -183,17 +251,32 @@ export default function PorVencerScreen() {
         }
       />
 
-      <View style={styles.tabs}>
+      <View
+        style={styles.tabs}
+        onLayout={(event) => setTabsWidth(event.nativeEvent.layout.width)}
+      >
+        {tabWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.tabIndicator,
+              {
+                width: tabWidth,
+                transform: [{ translateX: indicatorX }],
+              },
+            ]}
+          />
+        ) : null}
         {TABS.map((tab) => {
           const selected = activeTab === tab;
           return (
             <Pressable
               key={tab}
               onPress={() => setActiveTab(tab)}
-              accessibilityRole="tab"
+              accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={tabAccessibilityLabel(tab, counts[tab])}
-              style={[styles.tab, selected && styles.tabActive]}
+              style={styles.tab}
             >
               <Text style={[styles.tabLabel, selected && styles.tabLabelActive]}>
                 {tab} días
@@ -204,33 +287,44 @@ export default function PorVencerScreen() {
       </View>
 
       {hydrated ? (
-        <FlatList
-          style={styles.list}
-          data={items}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <EmptyState
-              icon={<PackageSearch size={32} color={Colors.textTertiary} />}
-              title="Sin medicamentos en este rango"
-              description="No se encontraron lotes críticos para la ventana de días seleccionada."
-            />
-          }
-          renderItem={({ item }) => (
-            <ExpiringCard
-              name={item.name}
-              lot={item.lot}
-              presentation={item.presentation}
-              stock={item.stock}
-              unit={item.unit}
-              days={item.daysToExpire}
-              onOpen={() => router.push(`/detalle/${item.id}`)}
-              onSell={() => router.push(`/venta/${item.id}`)}
-              onDiscard={() => router.push(`/descartar/${item.id}`)}
-            />
-          )}
-        />
+        <Animated.View
+          style={[
+            styles.list,
+            {
+              opacity: listOpacity,
+              transform: [{ translateY: listOffsetY }],
+            },
+          ]}
+        >
+          <FlatList
+            ref={listRef}
+            style={styles.list}
+            data={items}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+              <EmptyState
+                icon={<PackageSearch size={32} color={Colors.textTertiary} />}
+                title="Sin medicamentos en este rango"
+                description="No se encontraron lotes críticos para la ventana de días seleccionada."
+              />
+            }
+            renderItem={({ item }) => (
+              <ExpiringCard
+                name={item.name}
+                lot={item.lot}
+                presentation={item.presentation}
+                stock={item.stock}
+                unit={item.unit}
+                days={item.daysToExpire}
+                onOpen={() => router.push(`/detalle/${item.id}`)}
+                onSell={() => router.push(`/venta/${item.id}`)}
+                onDiscard={() => router.push(`/descartar/${item.id}`)}
+              />
+            )}
+          />
+        </Animated.View>
       ) : (
         <View style={styles.skeletonList}>
           {[0, 1, 2].map((key) => (
@@ -250,6 +344,7 @@ export default function PorVencerScreen() {
 
 const styles = StyleSheet.create({
   tabs: {
+    position: 'relative',
     flexDirection: 'row',
     backgroundColor: Colors.border,
     borderRadius: Radius.lg,
@@ -257,15 +352,20 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     gap: Spacing.xs,
   },
+  tabIndicator: {
+    position: 'absolute',
+    top: Spacing.xs,
+    bottom: Spacing.xs,
+    left: Spacing.xs,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+  },
   tab: {
     flex: 1,
     minHeight: 33,
     borderRadius: Radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabActive: {
-    backgroundColor: Colors.surface,
   },
   tabLabel: {
     fontSize: Typography.scale.button,
@@ -319,12 +419,13 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   cardActions: {
-    width: 91,
+    width: 108,
     gap: Spacing.sm,
   },
   compactButton: {
-    minHeight: 36,
-    paddingHorizontal: 0,
+    minHeight: 44,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.xs,
   },
   skeletonList: {
     gap: Spacing.md,
