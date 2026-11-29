@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, CloudOff, RefreshCw } from 'lucide-react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { startSyncWatcher, useSync } from '@/lib/sync';
@@ -21,6 +22,7 @@ import { startSyncWatcher, useSync } from '@/lib/sync';
  */
 export function SyncBanner() {
   const { phase, pending, progress } = useSync();
+  const insets = useSafeAreaInsets();
   const [spin] = useState(() => new Animated.Value(0));
   const [reduceMotion, setReduceMotion] = useState(false);
   const previousPhase = useRef(phase);
@@ -71,7 +73,10 @@ export function SyncBanner() {
 
   if (phase === 'done') {
     return (
-      <View pointerEvents="none" style={styles.doneWrap}>
+      <View
+        pointerEvents="none"
+        style={[styles.doneWrap, { bottom: insets.bottom + 142 }]}
+      >
         <View
           style={styles.donePill}
           accessible
@@ -204,9 +209,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.info.text,
   },
   doneWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    marginTop: Spacing.sm,
-    marginBottom: Spacing.half,
   },
   donePill: {
     minWidth: 152,
