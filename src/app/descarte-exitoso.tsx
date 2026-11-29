@@ -10,15 +10,17 @@ import { SuccessDialog } from '@/components/ui';
  */
 export default function DescarteExitosoScreen() {
   const router = useRouter();
-  const { nombre, cantidad, motivo } = useLocalSearchParams<{
+  const { nombre, cantidad, motivo, origin } = useLocalSearchParams<{
     nombre?: string;
     cantidad?: string;
     motivo?: string;
+    origin?: string;
   }>();
 
   const detalle = [cantidad ? `${cantidad} unidades` : null, motivo]
     .filter(Boolean)
     .join(' · ');
+  const target = origin === 'stock' ? '/stock' : '/por-vencer';
 
   return (
     <View style={{ flex: 1 }}>
@@ -31,12 +33,9 @@ export default function DescarteExitosoScreen() {
         }
         detail={detalle || undefined}
         primaryLabel="Volver a vencimientos"
-        onPrimary={() => router.dismissAll()}
+        onPrimary={() => router.dismissTo(target)}
         secondaryLabel="Ver historial"
-        onSecondary={() => {
-          router.dismissAll();
-          router.push('/historial');
-        }}
+        onSecondary={() => router.dismissTo('/historial')}
       />
     </View>
   );
