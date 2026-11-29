@@ -12,15 +12,60 @@ type Props = {
   onBack?: () => void;
   /** Reemplaza el botón de ajustes de la derecha. */
   right?: React.ReactNode;
+  /** Centra la marca horizontalmente, sin que los botones laterales la desplacen. */
+  centerBrand?: boolean;
+  /** Convierte la marca en un botón (por ejemplo, para volver al inicio). */
+  onBrandPress?: () => void;
 };
 
 /**
  * Barra superior única de la app: marca + farmacia + ajustes.
  * Va fuera del scroll y aplica el safe-area superior.
  */
-export function AppHeader({ back = false, onBack, right }: Props) {
+export function AppHeader({
+  back = false,
+  onBack,
+  right,
+  centerBrand = false,
+  onBrandPress,
+}: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const brandContent = (
+    <>
+      <View style={styles.logo}>
+        <Syringe size={20} color={Colors.white} />
+      </View>
+      <View style={styles.brandText}>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {APP.name}
+          </Text>
+          <View style={styles.dot} />
+        </View>
+        <Text style={styles.pharmacy} numberOfLines={1}>
+          {APP.pharmacy}
+        </Text>
+      </View>
+    </>
+  );
+
+  const brand = onBrandPress ? (
+    <Pressable
+      style={styles.brand}
+      onPress={onBrandPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
+    >
+      {brandContent}
+    </Pressable>
+  ) : (
+    <View style={styles.brand} accessibilityRole="header">
+      {brandContent}
+    </View>
+  );
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -37,22 +82,7 @@ export function AppHeader({ back = false, onBack, right }: Props) {
           </Pressable>
         ) : null}
 
-        <View style={styles.brand} accessibilityRole="header">
-          <View style={styles.logo}>
-            <Syringe size={20} color={Colors.white} />
-          </View>
-          <View style={styles.brandText}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {APP.name}
-              </Text>
-              <View style={styles.dot} />
-            </View>
-            <Text style={styles.pharmacy} numberOfLines={1}>
-              {APP.pharmacy}
-            </Text>
-          </View>
-        </View>
+        {centerBrand ? null : brand}
 
         <View style={styles.spacer} />
 
@@ -67,6 +97,12 @@ export function AppHeader({ back = false, onBack, right }: Props) {
             <Settings size={20} color={Colors.text} />
           </Pressable>
         )}
+
+        {centerBrand ? (
+          <View style={styles.brandCenter} pointerEvents="box-none">
+            {brand}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -99,6 +135,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     flexShrink: 1,
+  },
+  brandCenter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logo: {
     width: 44,
