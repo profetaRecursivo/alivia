@@ -107,7 +107,6 @@ export function SyncBanner() {
     <View
       style={styles.banner}
       accessible
-      accessibilityRole="status"
       accessibilityLiveRegion="polite"
       accessibilityLabel={
         isOffline ? `Sin conexión. ${body}` : `Sincronizando cambios. ${body}`
