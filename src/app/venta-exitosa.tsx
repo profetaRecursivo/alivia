@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SuccessDialog } from '@/components/ui';
+import { useUndoCountdown } from '@/hooks/use-undo-countdown';
 import { formatBs, formatQty } from '@/lib/format';
 import { undoLast } from '@/lib/repository';
-
-const UNDO_WINDOW_MS = 5000;
 
 function positiveInt(value: string | undefined): number {
   const parsed = Number(value);
@@ -34,12 +33,10 @@ export default function VentaExitosaScreen() {
     cantidad?: string;
   }>();
 
-  const [canUndo, setCanUndo] = useState(true);
+  const secondsLeft = useUndoCountdown(5);
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility('Venta registrada');
-    const timer = setTimeout(() => setCanUndo(false), UNDO_WINDOW_MS);
-    return () => clearTimeout(timer);
   }, []);
 
   const name = params.name ?? params.nombre ?? 'Medicamento';
@@ -77,8 +74,8 @@ export default function VentaExitosaScreen() {
       note={`Stock restante en estante: ${formatQty(remaining, unit)}`}
       primaryLabel="Continuar atendiendo"
       onPrimary={finish}
-      secondaryLabel={canUndo ? 'Deshacer (5 s)' : undefined}
-      onSecondary={canUndo ? handleUndo : undefined}
+      secondaryLabel={secondsLeft > 0 ? `Deshacer (${secondsLeft} s)` : undefined}
+      onSecondary={secondsLeft > 0 ? handleUndo : undefined}
       onClose={finish}
     />
   );
