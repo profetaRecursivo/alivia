@@ -13,15 +13,66 @@ type Props = {
   onBack?: () => void;
   /** Reemplaza el botón de ajustes de la derecha. */
   right?: React.ReactNode;
+  /** Compatibilidad: este layout ya centra la marca siempre. */
+  centerBrand?: boolean;
+  /** Convierte la marca en un botón (p. ej. para volver al inicio). */
+  onBrandPress?: () => void;
 };
 
 /**
  * Barra superior única de la app: marca + farmacia + ajustes.
  * Va fuera del scroll y aplica el safe-area superior.
  */
-export function AppHeader({ back = false, onBack, right }: Props) {
+export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const brandContent = (
+    <>
+      <View style={styles.logo}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <G transform="rotate(45 12 12)">
+            <Rect x={8} y={3} width={8} height={18} rx={4} fill={Colors.white} />
+            <Line
+              x1={8}
+              y1={12}
+              x2={16}
+              y2={12}
+              stroke={Colors.primary}
+              strokeWidth={2}
+            />
+          </G>
+        </Svg>
+      </View>
+      <View style={styles.brandText}>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {APP.name}
+          </Text>
+          <View style={styles.dot} />
+        </View>
+        <Text style={styles.pharmacy} numberOfLines={1}>
+          {APP.pharmacy}
+        </Text>
+      </View>
+    </>
+  );
+
+  const brand = onBrandPress ? (
+    <Pressable
+      style={styles.brand}
+      onPress={onBrandPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
+    >
+      {brandContent}
+    </Pressable>
+  ) : (
+    <View style={styles.brand} accessibilityRole="header">
+      {brandContent}
+    </View>
+  );
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -50,41 +101,7 @@ export function AppHeader({ back = false, onBack, right }: Props) {
           ) : null}
         </View>
 
-        <View style={styles.brand} accessibilityRole="header">
-          <View style={styles.logo}>
-            <Svg width={24} height={24} viewBox="0 0 24 24">
-              <G transform="rotate(45 12 12)">
-                <Rect
-                  x={8}
-                  y={3}
-                  width={8}
-                  height={18}
-                  rx={4}
-                  fill={Colors.white}
-                />
-                <Line
-                  x1={8}
-                  y1={12}
-                  x2={16}
-                  y2={12}
-                  stroke={Colors.primary}
-                  strokeWidth={2}
-                />
-              </G>
-            </Svg>
-          </View>
-          <View style={styles.brandText}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {APP.name}
-              </Text>
-              <View style={styles.dot} />
-            </View>
-            <Text style={styles.pharmacy} numberOfLines={1}>
-              {APP.pharmacy}
-            </Text>
-          </View>
-        </View>
+        {brand}
 
         <View style={styles.side}>
           {right ?? (
