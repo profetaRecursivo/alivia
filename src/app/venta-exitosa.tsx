@@ -52,8 +52,9 @@ export default function VentaExitosaScreen() {
   const target = origin === 'stock' ? '/stock' : '/por-vencer';
 
   const finish = () => {
-    router.dismissAll();
-    router.replace(target);
+    // Vuelve a la pantalla que abrió el sheet, sin borrar el stack.
+    // `dismissAll()` dejaba Por Vencer como raíz y el gesto "atrás" salía de la app.
+    router.dismissTo(target);
   };
 
   const handleUndo = () => {

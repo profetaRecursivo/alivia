@@ -28,7 +28,17 @@ export function AppHeader({ back = false, onBack, right }: Props) {
         {back ? (
           <Pressable
             style={styles.iconButton}
-            onPress={onBack ?? (() => router.back())}
+            onPress={() => {
+              if (onBack) {
+                onBack();
+                return;
+              }
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
+            }}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Volver"
