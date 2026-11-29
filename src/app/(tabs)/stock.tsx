@@ -25,7 +25,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
+import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { AppHeader, Badge, Card, Chip, EmptyState, Screen } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
@@ -328,6 +328,10 @@ export default function StockScreen() {
     setSubmitted(false);
   }, []);
 
+  const handleClearFilters = useCallback(() => {
+    setFilters(EMPTY_FILTERS);
+  }, []);
+
   const handleApplyFilters = useCallback((next: FiltroStock) => {
     setFilters(next);
   }, []);
@@ -345,6 +349,7 @@ export default function StockScreen() {
       }
       scroll={false}
       bleed
+      bottomInset={false}
     >
       {/* Sección superior (título + buscador + chips + subheader) */}
       <View style={styles.topSection}>
@@ -468,6 +473,15 @@ export default function StockScreen() {
               accessibilityLabel="Añadir filtro"
             >
               <Text style={styles.addFilterText}>+ Añadir filtro</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.resetInlineBtn}
+              onPress={handleClearFilters}
+              accessibilityRole="button"
+              accessibilityLabel="Restablecer filtros"
+            >
+              <RotateCcw size={13} color={Colors.primary} importantForAccessibility="no" />
+              <Text style={styles.resetInlineText}>Restablecer filtros</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -677,6 +691,19 @@ const styles = StyleSheet.create({
     fontSize: Typography.scale.label,
     fontFamily: Typography.fontFamilyMedium,
     color: Colors.textMuted,
+  },
+  resetInlineBtn: {
+    minHeight: 44,
+    paddingHorizontal: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+  },
+  resetInlineText: {
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.primary,
   },
 
   /* Subheader */
