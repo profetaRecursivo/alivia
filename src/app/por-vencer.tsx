@@ -16,6 +16,12 @@ export default function PorVencerScreen() {
     { id: 'ib-449', name: 'Ibuprofeno 400 mg', lote: 'IB-449', desc: 'Comprimidos caja', stock: '5 unidades', days: 15, severity: 'critical' },
     { id: 'p-500', name: 'Paracetamol 500 mg', lote: 'P-500', desc: 'Jarabe infantil', stock: '3 frascos', days: 12, severity: 'critical' },
     { id: 'amx-12', name: 'Amoxicilina 250 mg', lote: 'AMX-12', desc: 'Suspensión 60ml', stock: '2 frascos', days: 8, severity: 'critical' },
+
+    // Productos adicionales para pruebas
+    { id: 'dic-11', name: 'Diclofenaco 50 mg', lote: 'DIC-11', desc: 'Comprimidos caja', stock: '4 unidades', days: -3, severity: 'critical' },
+    { id: 'sal-04', name: 'Salbutamol aerosol', lote: 'SAL-04', desc: 'Inhalador 200 dosis', stock: '1 unidad', days: -8, severity: 'critical' },
+    { id: 'test-sin-stock', name: 'Producto sin stock', lote: 'TEST-00', desc: 'Comprimidos caja', stock: '0 unidades', days: 20, severity: 'critical' },
+    { id: 'test-000', name: 'Vitamina D3 1000 UI', lote: 'TEST-000', desc: 'Cápsulas frasco', stock: '0 unidades', days: 15, severity: 'critical' },
   ];
 
   return (
