@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Pill, Settings } from 'lucide-react-native';
+import { ArrowLeft, Settings } from 'lucide-react-native';
+import Svg, { G, Line, Rect } from 'react-native-svg';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { APP } from '@/lib/demo-data';
 
@@ -51,7 +52,26 @@ export function AppHeader({ back = false, onBack, right }: Props) {
 
         <View style={styles.brand} accessibilityRole="header">
           <View style={styles.logo}>
-            <Pill size={22} color={Colors.white} />
+            <Svg width={24} height={24} viewBox="0 0 24 24">
+              <G transform="rotate(45 12 12)">
+                <Rect
+                  x={8}
+                  y={3}
+                  width={8}
+                  height={18}
+                  rx={4}
+                  fill={Colors.white}
+                />
+                <Line
+                  x1={8}
+                  y1={12}
+                  x2={16}
+                  y2={12}
+                  stroke={Colors.primary}
+                  strokeWidth={2}
+                />
+              </G>
+            </Svg>
           </View>
           <View style={styles.brandText}>
             <View style={styles.nameRow}>
