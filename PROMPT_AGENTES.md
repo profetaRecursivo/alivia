@@ -942,7 +942,8 @@ lo hace después de cada mutación y de cada undo.
 
 #### Accesibilidad
 
-- Banner con `accessibilityLiveRegion="polite"` y `accessibilityRole="status"`.
+- Banner con `accessibilityLiveRegion="polite"`. **No usar `accessibilityRole="status"`**:
+  Android no lo reconoce y la app crashea con `invalid accessibility role value: status`.
 - Al entrar en `done`, anunciar `Todo sincronizado` con `AccessibilityInfo.announceForAccessibility`.
 - El `RefreshCw` rotatorio respeta `AccessibilityInfo.isReduceMotionEnabled()`.
 
@@ -1148,6 +1149,11 @@ Microinteracciones: 150–250 ms. Nada de animaciones de más de 300 ms ni rebot
   (`importantForAccessibility="no-hide-descendants"` / `accessibilityElementsHidden`).
 - Chips de un grupo: `accessibilityRole="radio"` o `"checkbox"` y `accessibilityState={{ checked }}`.
 - El estado de vencimiento se anuncia con texto, no solo color.
+
+> **Roles prohibidos en Android:** `accessibilityRole="tab"`, `"tablist"` y `"status"` son
+> valores ARIA que React Native acepta en TypeScript pero Android rechaza en runtime con
+> `invalid accessibility role value`. Para tabs usar `accessibilityRole="button"` +
+> `accessibilityState={{ selected }}`; para anuncios usar `accessibilityLiveRegion="polite"`.
 
 ### Anuncios dinámicos
 
@@ -1902,8 +1908,8 @@ Estados:
 
 Accesibilidad:
 
-- Tabs: `accessibilityRole="tab"`, `accessibilityState={{ selected }}`, label
-  `15 días, 5 productos`.
+- Tabs: `accessibilityRole="button"` + `accessibilityState={{ selected }}`, label
+  `15 días, 5 productos`. **No usar `accessibilityRole="tab"`**: Android crashea.
 - Tarjeta: `accessibilityRole="button"`, label
   `Ibuprofeno 400 mg, lote IB-449, vence en 15 días, 200 comprimidos`.
 - Botones: labels `Vender Ibuprofeno 400 mg` y `Descartar Ibuprofeno 400 mg`.
