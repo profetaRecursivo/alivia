@@ -1,43 +1,84 @@
-import React from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SuccessDialog } from '@/components/ui';
+import { formatBs, formatQty } from '@/lib/format';
+import { undoLast } from '@/lib/repository';
 
-/**
- * POPUP NUEVO · Confirmación de venta exitosa.
- * Responsable de contenido visual: Integrante 4 (Operaciones de venta).
- * El contenedor, el scrim y el diálogo son compartidos (SuccessDialog).
- */
+const UNDO_WINDOW_MS = 5000;
+
+function positiveInt(value: string | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, Math.trunc(parsed));
+}
+
+function positiveNumber(value: string | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, parsed);
+}
+
 export default function VentaExitosaScreen() {
   const router = useRouter();
-  const { nombre, cantidad, total } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
+    name?: string;
+    lot?: string;
+    qty?: string;
+    unit?: string;
+    total?: string;
+    remaining?: string;
+    origin?: string;
+    // Compatibilidad con el contrato viejo.
     nombre?: string;
     cantidad?: string;
-    total?: string;
   }>();
 
-  const detalle = [cantidad ? `${cantidad} unidades` : null, total ? `Bs. ${total}` : null]
-    .filter(Boolean)
-    .join(' · ');
+  const [canUndo, setCanUndo] = useState(true);
+
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility('Venta registrada');
+    const timer = setTimeout(() => setCanUndo(false), UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const name = params.name ?? params.nombre ?? 'Medicamento';
+  const lot = params.lot ?? '';
+  const unit = params.unit ?? 'unidades';
+  const qty = positiveInt(params.qty ?? params.cantidad);
+  const total = positiveNumber(params.total);
+  const remaining = positiveInt(params.remaining);
+  const origin = params.origin === 'stock' ? 'stock' : 'vencer';
+  const target = origin === 'stock' ? '/stock' : '/por-vencer';
+
+  const finish = () => {
+    router.dismissAll();
+    router.replace(target);
+  };
+
+  const handleUndo = () => {
+    const restored = undoLast();
+    if (!restored) {
+      AccessibilityInfo.announceForAccessibility('El plazo para deshacer terminó');
+    }
+    finish();
+  };
 
   return (
-    <View style={{ flex: 1 }}>
-      <SuccessDialog
-        title="Venta registrada"
-        message={
-          nombre
-            ? `Se descontaron ${cantidad ?? 'las'} unidades de ${nombre}. El stock ya está actualizado.`
-            : 'La venta se registró y el stock ya está actualizado.'
-        }
-        detail={detalle || undefined}
-        primaryLabel="Volver a vencimientos"
-        onPrimary={() => router.dismissAll()}
-        secondaryLabel="Ver historial"
-        onSecondary={() => {
-          router.dismissAll();
-          router.push('/historial');
-        }}
-      />
-    </View>
+    <SuccessDialog
+      title="¡Venta registrada!"
+      message="La salida ha sido descontada del inventario del mostrador."
+      detail={lot ? `${name} · Lote ${lot}` : name}
+      summary={[
+        { label: 'CANTIDAD VENDIDA', value: formatQty(qty, unit) },
+        { label: 'TOTAL COBRADO', value: formatBs(total) },
+      ]}
+      note={`Stock restante en estante: ${formatQty(remaining, unit)}`}
+      primaryLabel="Continuar atendiendo"
+      onPrimary={finish}
+      secondaryLabel={canUndo ? 'Deshacer (5 s)' : undefined}
+      onSecondary={canUndo ? handleUndo : undefined}
+      onClose={finish}
+    />
   );
 }
