@@ -7,10 +7,11 @@ export type BadgeTone = 'critical' | 'attention' | 'regular' | 'success' | 'info
 const TONES: Record<BadgeTone, { bg: string; text: string; border: string }> = {
   critical: { bg: Colors.critical.bg, text: Colors.critical.text, border: Colors.critical.border },
   // Figma muestra el badge de 30 días con fondo durazno, no amarillo.
+  // El borde se conserva con el naranja de la paleta (attention.border).
   attention: {
     bg: Colors.attention.softBg,
     text: Colors.attention.text,
-    border: Colors.attention.softBg,
+    border: Colors.attention.border,
   },
   regular: { bg: Colors.regular.bg, text: Colors.regular.text, border: Colors.regular.border },
   success: { bg: Colors.success.bg, text: Colors.success.text, border: Colors.success.border },
