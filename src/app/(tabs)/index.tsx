@@ -29,7 +29,7 @@ export default function DashboardScreen() {
       value: metrics.expired,
       description: "Retirar del estante hoy",
       color: Colors.critical.text,
-      background: "#FFF5F5",
+      background: Colors.critical.cardBg,
       route: "/por-vencer?tab=15",
     },
     {
@@ -38,7 +38,7 @@ export default function DashboardScreen() {
       value: metrics.near,
       description: "Ofrecer primero al cliente (FEFO)",
       color: Colors.attention.text,
-      background: "#FFFBF0",
+      background: Colors.attention.cardBg,
       route: "/por-vencer?tab=30",
     },
     {
