@@ -1,5 +1,42 @@
-import { Colors } from '@/constants/theme';
-import type { MovementType, Unit } from '@/lib/demo-data';
+import React, { useMemo, useState } from 'react';
+import {
+  AccessibilityInfo,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronRight,
+  History,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react-native';
+import { AppHeader, EmptyState, Screen } from '@/components/ui';
+import { SyncBanner } from '@/components/SyncBanner';
+import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import type { Movement, MovementType, Unit } from '@/lib/demo-data';
+import { formatDate, formatQty } from '@/lib/format';
+import { useHydrated, useLot, useMovements } from '@/lib/repository';
+import {
+  FiltroHistorialSheet,
+  PERIOD_OPTIONS,
+  REASON_OPTIONS,
+  TYPE_OPTIONS,
+  USER_OPTIONS,
+  countActiveFilters,
+  createEmptyFilters,
+  filterMovements,
+  type FiltroHistorial,
+} from '@/components/FiltroHistorialSheet';
 
 const TYPE_META: Record<MovementType, { label: string }> = {
   SALE: { label: 'Venta en mostrador' },
@@ -51,4 +88,91 @@ type ActiveChip = {
   label: string;
   onRemove: () => void;
 };
+
+export default function HistorialScreen() {
+  const movements = useMovements();
+  const hydrated = useHydrated();
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<FiltroHistorial>(() =>
+    createEmptyFilters()
+  );
+  const [filterVisible, setFilterVisible] = useState(false);
+
+  const filteredMovements = useMemo(
+    () => filterMovements(movements, filters, search),
+    [filters, movements, search]
+  );
+
+  const activeCount = countActiveFilters(filters);
+
+  const activeChips: ActiveChip[] = [];
+
+  if (filters.period) {
+    const label =
+      filters.period === 'custom'
+        ? 'Rango personalizado'
+        : PERIOD_OPTIONS.find((option) => option.value === filters.period)?.label;
+
+    if (label) {
+      activeChips.push({
+        key: 'period',
+        label,
+        onRemove: () =>
+          setFilters((prev) => ({
+            ...prev,
+            period: null,
+            from: undefined,
+            to: undefined,
+          })),
+      });
+    }
+  }
+
+  filters.types.forEach((type) => {
+    const label =
+      TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+    activeChips.push({
+      key: `type-${type}`,
+      label,
+      onRemove: () =>
+        setFilters((prev) => ({
+          ...prev,
+          types: prev.types.filter((item) => item !== type),
+        })),
+    });
+  });
+
+  filters.reasons.forEach((reason) => {
+    const label =
+      REASON_OPTIONS.find((option) => option.value === reason)?.label ?? reason;
+    activeChips.push({
+      key: `reason-${reason}`,
+      label,
+      onRemove: () =>
+        setFilters((prev) => ({
+          ...prev,
+          reasons: prev.reasons.filter((item) => item !== reason),
+        })),
+    });
+  });
+
+  filters.users.forEach((user) => {
+    const label =
+      USER_OPTIONS.find((option) => option.value === user)?.label ?? user;
+    activeChips.push({
+      key: `user-${user}`,
+      label,
+      onRemove: () =>
+        setFilters((prev) => ({
+          ...prev,
+          users: prev.users.filter((item) => item !== user),
+        })),
+    });
+  });
+
+  const clearAll = () => {
+    setSearch('');
+    setFilters(createEmptyFilters());
+    AccessibilityInfo.announceForAccessibility('Filtros limpiados');
+  };
 
