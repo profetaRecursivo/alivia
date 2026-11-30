@@ -36,3 +36,26 @@ export default function DescarteExitosoScreen() {
   const total = toSafeNumber(params.total);
   const remaining = toSafeNumber(params.remaining);
   const origin = params.origin === 'stock' ? 'stock' : 'vencer';
+  useEffect(() => {
+    if (announced.current) return;
+    announced.current = true;
+    AccessibilityInfo.announceForAccessibility(
+      `Descarte registrado. ${name}, lote ${lot}.`
+    );
+  }, [lot, name]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setCanUndo(false), UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const summary = useMemo(
+    () => [
+      { label: 'CANTIDAD DESCARTADA', value: formatQty(qty, unit) },
+      { label: 'TOTAL PÉRDIDA', value: formatBs(total) },
+    ],
+    [qty, total, unit]
+  );
+
+  const note = `Motivo: ${reason} · Stock restante: ${formatQty(remaining, unit)}`;
+
