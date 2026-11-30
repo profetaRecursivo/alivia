@@ -532,3 +532,30 @@ function FiltroHistorialForm({
           </View>
         </View>
 
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AlertTriangle size={14} color={Colors.textSecondary} />
+            <Text style={styles.sectionTitle}>
+              MOTIVO ESPECÍFICO (EN CASO DE BAJA)
+            </Text>
+          </View>
+
+          <View style={styles.chips}>
+            <Chip
+              label="Todos los motivos"
+              role="checkbox"
+              selected={draft.reasons.length === 0}
+              onPress={() => setDraft((prev) => ({ ...prev, reasons: [] }))}
+            />
+            {REASON_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                role="checkbox"
+                selected={draft.reasons.includes(option.value)}
+                onPress={() => toggleReason(option.value)}
+              />
+            ))}
+          </View>
+        </View>
+
