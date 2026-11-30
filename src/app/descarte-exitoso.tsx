@@ -36,6 +36,7 @@ export default function DescarteExitosoScreen() {
   const total = toSafeNumber(params.total);
   const remaining = toSafeNumber(params.remaining);
   const origin = params.origin === 'stock' ? 'stock' : 'vencer';
+
   useEffect(() => {
     if (announced.current) return;
     announced.current = true;
@@ -83,11 +84,14 @@ export default function DescarteExitosoScreen() {
         note={note}
         primaryLabel="Continuar atendiendo"
         onPrimary={goToOrigin}
+        secondaryLabel={canUndo ? 'Deshacer (5 s)' : undefined}
+        onSecondary={canUndo ? handleUndo : undefined}
         onClose={goToOrigin}
       />
     </View>
   );
 }
+
 function toSafeNumber(value: string | undefined): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
