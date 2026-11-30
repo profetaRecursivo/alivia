@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Undo2 } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 
@@ -14,8 +15,10 @@ type Props = {
  * Debe vivir sobre la tab bar, 5 s de duración (ver useUndoSnackbar).
  */
 export function UndoSnackbar({ message, actionLabel = 'DESHACER', onAction }: Props) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { bottom: insets.bottom + 68 }]}>
       <Text style={styles.message} numberOfLines={2}>
         {message}
       </Text>
@@ -32,7 +35,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: Spacing.gutter,
     right: Spacing.gutter,
-    bottom: Spacing.lg,
     backgroundColor: Colors.text,
     borderRadius: Radius.lg,
     paddingVertical: Spacing.md,
