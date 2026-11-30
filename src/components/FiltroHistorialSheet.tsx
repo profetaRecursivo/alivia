@@ -512,3 +512,23 @@ function FiltroHistorialForm({
           ) : null}
         </View>
 
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <ArrowUpDown size={14} color={Colors.textSecondary} />
+            <Text style={styles.sectionTitle}>TIPO DE MOVIMIENTO</Text>
+            <Text style={styles.sectionHint}>Selección múltiple</Text>
+          </View>
+
+          <View style={styles.chips}>
+            {TYPE_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                role="checkbox"
+                selected={draft.types.includes(option.value)}
+                onPress={() => toggleType(option.value)}
+              />
+            ))}
+          </View>
+        </View>
+
