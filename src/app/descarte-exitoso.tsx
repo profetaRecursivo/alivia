@@ -59,3 +59,40 @@ export default function DescarteExitosoScreen() {
 
   const note = `Motivo: ${reason} · Stock restante: ${formatQty(remaining, unit)}`;
 
+  const goToOrigin = () => {
+    router.dismissAll();
+    router.push(origin === 'stock' ? '/stock' : '/por-vencer');
+  };
+
+  const handleUndo = () => {
+    if (!canUndo) return;
+    const undone = undoLast();
+    if (undone) {
+      AccessibilityInfo.announceForAccessibility('Descarte deshecho');
+    }
+    goToOrigin();
+  };
+
+  return (
+    <View style={styles.root} accessibilityViewIsModal>
+      <SuccessDialog
+        title="¡Descarte registrado!"
+        message="La salida ha sido descontada del inventario del mostrador."
+        detail={`${name} · Lote ${lot}`}
+        summary={summary}
+        note={note}
+        primaryLabel="Continuar atendiendo"
+        onPrimary={goToOrigin}
+        onClose={goToOrigin}
+      />
+    </View>
+  );
+}
+function toSafeNumber(value: string | undefined): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
