@@ -559,3 +559,32 @@ function FiltroHistorialForm({
           </View>
         </View>
 
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <User size={14} color={Colors.textSecondary} />
+            <Text style={styles.sectionTitle}>REGISTRADO POR</Text>
+          </View>
+
+          <View style={styles.chips}>
+            <Chip
+              label="Todos los responsables"
+              role="checkbox"
+              selected={draft.users.length === 0}
+              onPress={() => setDraft((prev) => ({ ...prev, users: [] }))}
+            />
+            {USER_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                role="checkbox"
+                selected={draft.users.includes(option.value)}
+                onPress={() => toggleUser(option.value)}
+              />
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+    </Sheet>
+  );
+}
+
