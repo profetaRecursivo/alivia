@@ -325,3 +325,121 @@ export default function HistorialScreen() {
   );
 }
 
+function MovementCard({ movement }: { movement: Movement }) {
+  const router = useRouter();
+  const lot = useLot(movement.batchId);
+  const tone = TYPE_TONES[movement.type];
+  const typeLabel = TYPE_META[movement.type].label;
+  const canOpen = Boolean(lot);
+  const sign = movement.type === 'ENTRY' ? '+' : '-';
+  const unitLabel =
+    movement.quantity === 1
+      ? UNIT_SINGULAR_ABBR[movement.unit]
+      : UNIT_ABBR[movement.unit];
+  const qtyText = `${sign}${movement.quantity} ${unitLabel}`;
+  const qtyColor = movement.type === 'SALE' ? Colors.text : tone.text;
+
+  const labelParts = [
+    typeLabel,
+    movement.productName,
+    `${movement.type === 'ENTRY' ? 'más' : 'menos'} ${formatQty(
+      movement.quantity,
+      movement.unit
+    )}`,
+    `lote ${movement.lotCode}`,
+    formatDate(movement.date),
+    `responsable ${movement.user}`,
+  ];
+  if (movement.reason) labelParts.push(`motivo ${movement.reason}`);
+  const accessibilityLabel = labelParts.join(', ');
+
+  const openDetail = () => {
+    if (canOpen) router.push(`/detalle/${movement.batchId}`);
+  };
+
+  return (
+    <View
+      style={styles.card}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={
+        canOpen
+          ? 'Doble toque para ver el detalle del lote'
+          : 'El lote ya no está disponible'
+      }
+      accessibilityState={{ disabled: !canOpen }}
+      accessibilityActions={
+        canOpen ? [{ name: 'activate', label: 'Ver detalle' }] : undefined
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'activate') openDetail();
+      }}
+    >
+      <View style={styles.cardTop}>
+        <View
+          style={[
+            styles.typePill,
+            { backgroundColor: tone.bg, borderColor: tone.border },
+          ]}
+        >
+          <TypeIcon type={movement.type} color={tone.text} />
+          <Text style={[styles.typeLabel, { color: tone.text }]}>{typeLabel}</Text>
+        </View>
+
+        <Text style={[styles.qty, { color: qtyColor }]}>{qtyText}</Text>
+      </View>
+
+      <View style={styles.productBlock}>
+        <Text style={styles.product} numberOfLines={2}>
+          {movement.productName}
+        </Text>
+        {lot ? (
+          <Text style={styles.presentation} numberOfLines={1}>
+            {lot.presentation} · {lot.laboratory}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.lotRow}>
+        <Text style={styles.lot}>Lote: {movement.lotCode}</Text>
+        {movement.type === 'DISCARD' && movement.reason ? (
+          <View style={styles.reasonPill}>
+            <AlertTriangle size={12} color={Colors.critical.text} />
+            <Text style={styles.reasonText} numberOfLines={1}>
+              Motivo: {movement.reason}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.divider} />
+
+      <View style={styles.footerRow}>
+        <Text style={styles.meta} numberOfLines={2}>
+          {formatDate(movement.date)} · Responsable: {movement.user}
+        </Text>
+
+        {canOpen ? (
+          <Pressable
+            style={styles.detailLink}
+            onPress={openDetail}
+            hitSlop={8}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            <Text style={styles.detailText}>Ver detalle</Text>
+            <ChevronRight size={14} color={Colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function TypeIcon({ type, color }: { type: MovementType; color: string }) {
+  if (type === 'SALE') return <ArrowDownRight size={14} color={color} />;
+  if (type === 'DISCARD') return <AlertTriangle size={14} color={color} />;
+  return <ArrowUpRight size={14} color={color} />;
+}
+
