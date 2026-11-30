@@ -1,43 +1,38 @@
-import React from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SuccessDialog } from '@/components/ui';
+import { formatBs, formatQty } from '@/lib/format';
+import { undoLast } from '@/lib/repository';
+
+const UNDO_WINDOW_MS = 5000;
 
 /**
- * POPUP NUEVO · Confirmación de descarte exitoso.
- * Responsable de contenido visual: Integrante 4 (Descartar BottomSheet).
- * El contenedor, el scrim y el diálogo son compartidos (SuccessDialog).
+ * POPUP · Descarte exitoso.
+ * El contenedor, el scrim y el diálogo son compartidos (`SuccessDialog`).
+ * Los params llegan desde `descartar/[id]` con el contrato del bloque 4.
  */
 export default function DescarteExitosoScreen() {
   const router = useRouter();
-  const { nombre, cantidad, motivo } = useLocalSearchParams<{
-    nombre?: string;
-    cantidad?: string;
-    motivo?: string;
+  const params = useLocalSearchParams<{
+    name?: string;
+    lot?: string;
+    qty?: string;
+    unit?: string;
+    total?: string;
+    remaining?: string;
+    reason?: string;
+    origin?: string;
   }>();
 
-  const detalle = [cantidad ? `${cantidad} unidades` : null, motivo]
-    .filter(Boolean)
-    .join(' · ');
+  const [canUndo, setCanUndo] = useState(true);
+  const announced = useRef(false);
 
-  return (
-    <View style={{ flex: 1 }}>
-      <SuccessDialog
-        title="Descarte registrado"
-        message={
-          nombre
-            ? `${nombre} se retiró del estante y quedó registrado en el historial de bajas.`
-            : 'El lote se retiró del estante y quedó registrado en el historial de bajas.'
-        }
-        detail={detalle || undefined}
-        primaryLabel="Volver a vencimientos"
-        onPrimary={() => router.dismissAll()}
-        secondaryLabel="Ver historial"
-        onSecondary={() => {
-          router.dismissAll();
-          router.push('/historial');
-        }}
-      />
-    </View>
-  );
-}
+  const name = params.name?.trim() || 'Medicamento';
+  const lot = params.lot?.trim() || 'sin lote';
+  const unit = params.unit?.trim() || 'unidades';
+  const reason = params.reason?.trim() || 'No especificado';
+  const qty = toSafeNumber(params.qty);
+  const total = toSafeNumber(params.total);
+  const remaining = toSafeNumber(params.remaining);
+  const origin = params.origin === 'stock' ? 'stock' : 'vencer';
