@@ -142,3 +142,50 @@ function matchesReason(reason: string | undefined, filter: string): boolean {
   }
 }
 
+const DISPLAY_DATE_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+function parseDisplayDate(value: string): string | null {
+  const match = DISPLAY_DATE_PATTERN.exec(value.trim());
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return toISODate(date);
+}
+
+function isoToDisplay(value?: string): string {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return '';
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function sanitizeDateInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function cloneFilters(filters: FiltroHistorial): FiltroHistorial {
+  return {
+    period: filters.period,
+    from: filters.from,
+    to: filters.to,
+    types: [...filters.types],
+    reasons: [...filters.reasons],
+    users: [...filters.users],
+  };
+}
+
