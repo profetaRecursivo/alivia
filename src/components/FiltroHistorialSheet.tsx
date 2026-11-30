@@ -588,3 +588,109 @@ function FiltroHistorialForm({
   );
 }
 
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'transparent',
+  },
+  scrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: Colors.scrim,
+  },
+  panel: {
+    width: '100%',
+    maxHeight: '90%',
+  },
+  content: {
+    gap: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
+  section: { gap: Spacing.sm },
+  periodGroup: { gap: Spacing.sm },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  sectionTitle: {
+    flexShrink: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.textSecondary,
+    letterSpacing: 0.4,
+  },
+  sectionHint: {
+    marginLeft: 'auto',
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textSecondary,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  customRange: {
+    minHeight: Spacing.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.md,
+  },
+  customRangeSelected: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryContainer,
+  },
+  customRangeError: { borderColor: Colors.critical.border },
+  customRangeLabel: {
+    flex: 1,
+    fontSize: Typography.scale.body,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textSecondary,
+  },
+  customRangeAction: {
+    fontSize: Typography.scale.body,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.text,
+  },
+  rangeBlock: { gap: Spacing.sm },
+  rangeRow: { flexDirection: 'row', gap: Spacing.sm },
+  rangeField: { flex: 1, gap: Spacing.xs },
+  rangeFieldLabel: {
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.textSecondary,
+  },
+  rangeInput: {
+    minHeight: Spacing.touchTarget,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    paddingHorizontal: Spacing.md,
+    fontSize: Typography.scale.body,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.text,
+  },
+  rangeInputError: { borderColor: Colors.critical.border },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.xs,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.critical.text,
+  },
+});
