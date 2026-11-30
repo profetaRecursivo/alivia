@@ -1,3 +1,27 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  Calendar,
+  ChevronRight,
+  CircleAlert,
+  User,
+} from 'lucide-react-native';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Button, Chip, Sheet } from '@/components/ui';
 import { isoDaysFromToday, normalizeSearch, toISODate } from '@/lib/format';
 import type { Movement, MovementType } from '@/lib/demo-data';
 
@@ -188,4 +212,303 @@ function cloneFilters(filters: FiltroHistorial): FiltroHistorial {
     users: [...filters.users],
   };
 }
+
+type Props = {
+  visible: boolean;
+  value: FiltroHistorial;
+  resultCount: number;
+  onApply: (next: FiltroHistorial) => void;
+  onClose: () => void;
+  /** Permite mostrar el contador en vivo mientras se edita el borrador. */
+  countResults?: (next: FiltroHistorial) => number;
+};
+
+/**
+ * Filtro del Historial. El scrim, el panel y el gesto de cierre los aporta
+ * `Sheet`; el `Modal` mantiene el foco dentro del filtro.
+ */
+export function FiltroHistorialSheet({
+  visible,
+  value,
+  resultCount,
+  onApply,
+  onClose,
+  countResults,
+}: Props) {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      presentationStyle="overFullScreen"
+    >
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={styles.scrim} accessible={false} importantForAccessibility="no" />
+
+        <View style={styles.panel}>
+          {visible ? (
+            <FiltroHistorialForm
+              value={value}
+              resultCount={resultCount}
+              onApply={onApply}
+              onClose={onClose}
+              countResults={countResults}
+            />
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+type FormProps = Omit<Props, 'visible'>;
+
+function FiltroHistorialForm({
+  value,
+  resultCount,
+  onApply,
+  onClose,
+  countResults,
+}: FormProps) {
+  const { height } = useWindowDimensions();
+  const [draft, setDraft] = useState<FiltroHistorial>(() => cloneFilters(value));
+  const [fromText, setFromText] = useState(() => isoToDisplay(value.from));
+  const [toText, setToText] = useState(() => isoToDisplay(value.to));
+  const [rangeError, setRangeError] = useState(false);
+  const fromRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const toRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const effectiveDraft = useMemo<FiltroHistorial>(() => {
+    if (draft.period !== 'custom') {
+      return { ...draft, from: undefined, to: undefined };
+    }
+
+    const from = parseDisplayDate(fromText);
+    const to = parseDisplayDate(toText);
+    return { ...draft, from: from ?? undefined, to: to ?? undefined };
+  }, [draft, fromText, toText]);
+
+  const liveCount = countResults ? countResults(effectiveDraft) : resultCount;
+  const activeCount = countActiveFilters(draft);
+  const activeLabel = `${activeCount} ${activeCount === 1 ? 'activo' : 'activos'}`;
+
+  const selectPeriod = (period: HistoryPeriod) => {
+    setDraft((prev) => ({ ...prev, period }));
+    setRangeError(false);
+  };
+
+  const toggleType = (type: MovementType) => {
+    setDraft((prev) => ({
+      ...prev,
+      types: prev.types.includes(type)
+        ? prev.types.filter((item) => item !== type)
+        : [...prev.types, type],
+    }));
+  };
+
+  const toggleReason = (reason: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      reasons: prev.reasons.includes(reason)
+        ? prev.reasons.filter((item) => item !== reason)
+        : [...prev.reasons, reason],
+    }));
+  };
+
+  const toggleUser = (user: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      users: prev.users.includes(user)
+        ? prev.users.filter((item) => item !== user)
+        : [...prev.users, user],
+    }));
+  };
+
+  const reset = () => {
+    setDraft(createEmptyFilters());
+    setFromText('');
+    setToText('');
+    setRangeError(false);
+    AccessibilityInfo.announceForAccessibility('Filtros restablecidos');
+  };
+
+  const apply = () => {
+    if (draft.period === 'custom') {
+      const from = parseDisplayDate(fromText);
+      const to = parseDisplayDate(toText);
+
+      if (!from || !to || from > to) {
+        setRangeError(true);
+        AccessibilityInfo.announceForAccessibility(
+          'Ingresa un rango válido (DD/MM/AAAA).'
+        );
+        if (!from) {
+          fromRef.current?.focus();
+        } else {
+          toRef.current?.focus();
+        }
+        return;
+      }
+
+      AccessibilityInfo.announceForAccessibility(
+        `${liveCount} ${liveCount === 1 ? 'resultado' : 'resultados'}`
+      );
+      onApply({ ...draft, from, to });
+      return;
+    }
+
+    AccessibilityInfo.announceForAccessibility(
+      `${liveCount} ${liveCount === 1 ? 'resultado' : 'resultados'}`
+    );
+    onApply({ ...draft, from: undefined, to: undefined });
+  };
+
+  const footer = (
+    <>
+      <Button
+        label={`Aplicar filtros (${liveCount} ${
+          liveCount === 1 ? 'movimiento' : 'movimientos'
+        })`}
+        onPress={apply}
+        variant="primary"
+      />
+      <Button label="Restablecer" onPress={reset} variant="secondary" />
+    </>
+  );
+
+  return (
+    <Sheet
+      title="Filtros"
+      subtitle={activeLabel}
+      onRequestClose={onClose}
+      footer={footer}
+    >
+      <ScrollView
+        style={{ maxHeight: Math.max(240, height * 0.9 - 280) }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Calendar size={14} color={Colors.textSecondary} />
+            <Text style={styles.sectionTitle}>
+              PERÍODO / FECHA DEL MOVIMIENTO
+            </Text>
+          </View>
+
+          <View
+            style={styles.periodGroup}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Período del movimiento"
+          >
+            <View style={styles.chips}>
+              {PERIOD_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  role="radio"
+                  selected={draft.period === option.value}
+                  onPress={() => selectPeriod(option.value)}
+                />
+              ))}
+            </View>
+
+            <Pressable
+              style={[
+                styles.customRange,
+                draft.period === 'custom' && styles.customRangeSelected,
+                rangeError && styles.customRangeError,
+              ]}
+              onPress={() => selectPeriod('custom')}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: draft.period === 'custom' }}
+              accessibilityLabel="Rango personalizado"
+            >
+              <Calendar
+                size={16}
+                color={
+                  draft.period === 'custom'
+                    ? Colors.primary
+                    : Colors.textSecondary
+                }
+              />
+              <Text style={styles.customRangeLabel}>Rango personalizado:</Text>
+              <Text style={styles.customRangeAction}>Elegir fechas</Text>
+              <ChevronRight size={16} color={Colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          {draft.period === 'custom' ? (
+            <View style={styles.rangeBlock}>
+              <View style={styles.rangeRow}>
+                <View style={styles.rangeField}>
+                  <Text style={styles.rangeFieldLabel}>Desde</Text>
+                  <TextInput
+                    ref={fromRef}
+                    value={fromText}
+                    onChangeText={(text) => {
+                      setFromText(sanitizeDateInput(text));
+                      setRangeError(false);
+                    }}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor={Colors.textTertiary}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={10}
+                    style={[
+                      styles.rangeInput,
+                      rangeError && styles.rangeInputError,
+                    ]}
+                    accessibilityLabel="Fecha desde, DD/MM/AAAA"
+                    accessibilityHint="Ingresa la fecha inicial del rango"
+                    returnKeyType="next"
+                    onSubmitEditing={() => toRef.current?.focus()}
+                  />
+                </View>
+
+                <View style={styles.rangeField}>
+                  <Text style={styles.rangeFieldLabel}>Hasta</Text>
+                  <TextInput
+                    ref={toRef}
+                    value={toText}
+                    onChangeText={(text) => {
+                      setToText(sanitizeDateInput(text));
+                      setRangeError(false);
+                    }}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor={Colors.textTertiary}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={10}
+                    style={[
+                      styles.rangeInput,
+                      rangeError && styles.rangeInputError,
+                    ]}
+                    accessibilityLabel="Fecha hasta, DD/MM/AAAA"
+                    accessibilityHint="Ingresa la fecha final del rango"
+                    returnKeyType="done"
+                  />
+                </View>
+              </View>
+
+              {rangeError ? (
+                <View
+                  style={styles.errorRow}
+                  accessible
+                  accessibilityLiveRegion="polite"
+                  accessibilityLabel="Ingresa un rango válido (DD/MM/AAAA)."
+                >
+                  <CircleAlert size={14} color={Colors.critical.text} />
+                  <Text style={styles.errorText}>
+                    Ingresa un rango válido (DD/MM/AAAA).
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
 
