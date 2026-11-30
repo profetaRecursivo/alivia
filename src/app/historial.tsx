@@ -176,3 +176,99 @@ export default function HistorialScreen() {
     AccessibilityInfo.announceForAccessibility('Filtros limpiados');
   };
 
+  const header = (
+    <View style={styles.headerBlock}>
+      <Text style={styles.title} accessibilityRole="header">
+        Historial
+      </Text>
+
+      <View style={styles.searchRow}>
+        <View style={styles.searchBox}>
+          <Search size={20} color={Colors.textSecondary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Buscar medicamento"
+            placeholderTextColor={Colors.textTertiary}
+            style={styles.searchInput}
+            accessibilityLabel="Buscar movimientos por producto o lote"
+            accessibilityHint="Filtra el historial por nombre de producto o número de lote"
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
+          {search.length > 0 ? (
+            <Pressable
+              style={styles.clearSearch}
+              onPress={() => setSearch('')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar búsqueda"
+            >
+              <X size={16} color={Colors.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <Pressable
+          style={[styles.filterButton, activeCount > 0 && styles.filterButtonActive]}
+          onPress={() => setFilterVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Filtros, ${activeCount} ${
+            activeCount === 1 ? 'activo' : 'activos'
+          }`}
+          accessibilityState={{ expanded: filterVisible }}
+        >
+          <SlidersHorizontal
+            size={18}
+            color={activeCount > 0 ? Colors.primary : Colors.text}
+          />
+          <Text
+            style={[
+              styles.filterText,
+              activeCount > 0 && styles.filterTextActive,
+            ]}
+          >
+            Filtros
+          </Text>
+        </Pressable>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chipsContent}
+      >
+        {activeChips.map((chip) => (
+          <Pressable
+            key={chip.key}
+            style={styles.activeChip}
+            onPress={chip.onRemove}
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar filtro ${chip.label}`}
+          >
+            <Text style={styles.activeChipText}>{chip.label}</Text>
+            <X size={12} color={Colors.textSecondary} />
+          </Pressable>
+        ))}
+
+        <Pressable
+          style={styles.addChip}
+          onPress={() => setFilterVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Añadir filtro"
+        >
+          <Text style={styles.addChipText}>+ Añadir filtro</Text>
+        </Pressable>
+      </ScrollView>
+
+      {hydrated && filteredMovements.length > 0 ? (
+        <View style={styles.subheader}>
+          <Text style={styles.subheaderText}>Movimientos recientes</Text>
+          <Text style={styles.subheaderText}>Orden cronológico</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
