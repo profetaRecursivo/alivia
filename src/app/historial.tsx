@@ -443,3 +443,24 @@ function TypeIcon({ type, color }: { type: MovementType; color: string }) {
   return <ArrowUpRight size={14} color={color} />;
 }
 
+function LoadingSkeletons() {
+  return (
+    <View
+      style={styles.skeletonList}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Cargando movimientos"
+    >
+      {['skeleton-1', 'skeleton-2', 'skeleton-3', 'skeleton-4'].map((key) => (
+        <View key={key} style={[styles.card, styles.skeletonCard]}>
+          <View style={[styles.skeletonLine, { width: '42%' }]} />
+          <View style={[styles.skeletonLine, { width: '72%', height: 18 }]} />
+          <View style={[styles.skeletonLine, { width: '58%' }]} />
+          <View style={styles.skeletonDivider} />
+          <View style={[styles.skeletonLine, { width: '66%' }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
