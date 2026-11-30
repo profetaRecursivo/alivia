@@ -286,3 +286,42 @@ export default function HistorialScreen() {
     <LoadingSkeletons />
   );
 
+  return (
+    <Screen
+      header={
+        <>
+          <AppHeader back />
+          <SyncBanner />
+        </>
+      }
+      scroll={false}
+      bottomInset={false}
+    >
+      <FlatList
+        style={styles.list}
+        data={hydrated ? filteredMovements : []}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <MovementCard movement={item} />}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
+
+      <FiltroHistorialSheet
+        visible={filterVisible}
+        value={filters}
+        resultCount={filteredMovements.length}
+        countResults={(next) => filterMovements(movements, next, search).length}
+        onApply={(next) => {
+          setFilters(next);
+          setFilterVisible(false);
+        }}
+        onClose={() => setFilterVisible(false)}
+      />
+    </Screen>
+  );
+}
+
