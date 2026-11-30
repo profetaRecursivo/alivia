@@ -1,4 +1,5 @@
-import type { MovementType } from '@/lib/demo-data';
+import { isoDaysFromToday, normalizeSearch, toISODate } from '@/lib/format';
+import type { Movement, MovementType } from '@/lib/demo-data';
 
 export type HistoryPeriod = 'today' | 'yesterday' | '7d' | 'month' | 'custom';
 
@@ -52,5 +53,92 @@ export function countActiveFilters(filters: FiltroHistorial): number {
     filters.reasons.length +
     filters.users.length
   );
+}
+
+/** Aplica búsqueda y filtros al historial. Conserva el orden recibido. */
+export function filterMovements(
+  movements: Movement[],
+  filters: FiltroHistorial,
+  search = ''
+): Movement[] {
+  const needle = normalizeSearch(search);
+
+  return movements.filter((movement) => {
+    if (needle) {
+      const haystack = normalizeSearch(`${movement.productName} ${movement.lotCode}`);
+      if (!haystack.includes(needle)) return false;
+    }
+
+    if (!matchesPeriod(movement.date, filters)) return false;
+
+    if (filters.types.length > 0 && !filters.types.includes(movement.type)) {
+      return false;
+    }
+
+    if (filters.reasons.length > 0) {
+      if (movement.type !== 'DISCARD') return false;
+      const matches = filters.reasons.some((reason) =>
+        matchesReason(movement.reason, reason)
+      );
+      if (!matches) return false;
+    }
+
+    if (filters.users.length > 0 && !filters.users.includes(movement.user)) {
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function matchesPeriod(value: string, filters: FiltroHistorial): boolean {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+
+  switch (filters.period) {
+    case null:
+      return true;
+    case 'today':
+      return toISODate(date) === toISODate(new Date());
+    case 'yesterday':
+      return toISODate(date) === isoDaysFromToday(-1);
+    case '7d': {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+      return date.getTime() >= start.getTime();
+    }
+    case 'month': {
+      const now = new Date();
+      return (
+        date.getFullYear() === now.getFullYear() &&
+        date.getMonth() === now.getMonth()
+      );
+    }
+    case 'custom': {
+      if (!filters.from || !filters.to) return false;
+      const iso = toISODate(date);
+      return iso >= filters.from && iso <= filters.to;
+    }
+    default:
+      return true;
+  }
+}
+
+function matchesReason(reason: string | undefined, filter: string): boolean {
+  const text = normalizeSearch(reason ?? '');
+  switch (filter) {
+    case 'expired':
+      return text.includes('vencid');
+    case 'damaged':
+      return (
+        text.includes('deterior') ||
+        text.includes('danad') ||
+        text.includes('roto')
+      );
+    case 'lab':
+      return text.includes('laboratorio');
+    default:
+      return false;
+  }
 }
 
