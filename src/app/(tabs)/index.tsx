@@ -1,12 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  ArrowRight,
-  CheckCircle2,
-  CircleAlert,
-  History,
-} from "lucide-react-native";
+import { ArrowRight, CheckCircle2, History } from "lucide-react-native";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +23,7 @@ export default function DashboardScreen() {
       tag: "ATENCIÓN INMEDIATA",
       value: metrics.expired,
       description: "Retirar del estante hoy",
-      color: Colors.critical.text,
+      color: Colors.critical.strong,
       background: Colors.critical.cardBg,
       route: "/por-vencer?tab=15",
     },
@@ -56,7 +51,7 @@ export default function DashboardScreen() {
     <Screen
       header={
         <>
-          <AppHeader />
+          <AppHeader centerBrand />
           <SyncBanner />
         </>
       }
@@ -134,10 +129,14 @@ export default function DashboardScreen() {
                       accessibilityElementsHidden
                       importantForAccessibility="no-hide-descendants"
                     >
-                      <CircleAlert
-                        size={Typography.scale.brand}
-                        color={card.color}
-                      />
+                      <View
+                        style={[
+                          styles.alertIcon,
+                          { backgroundColor: card.color },
+                        ]}
+                      >
+                        <Text style={styles.alertIconText}>!</Text>
+                      </View>
                     </View>
 
                     <Text style={[styles.kpiTag, { color: card.color }]}>
@@ -161,10 +160,15 @@ export default function DashboardScreen() {
 
           <Button
             label="Ver alertas"
+            iconPosition="right"
             fullWidth
             style={styles.alertButton}
             icon={
-              <ArrowRight size={Typography.scale.brand} color={Colors.white} />
+              <ArrowRight
+                size={Typography.scale.brand}
+                color={Colors.white}
+                style={{ transform: [{ translateY: 2 }] }}
+              />
             }
             onPress={() => router.push("/por-vencer")}
           />
@@ -297,5 +301,20 @@ const styles = StyleSheet.create({
     height: Spacing.touchTarget,
     borderRadius: Radius.lg,
     backgroundColor: Colors.field,
+  },
+  alertIcon: {
+    width: Typography.scale.brand,
+    height: Typography.scale.brand,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertIconText: {
+    color: Colors.white,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyBold,
+    lineHeight: Typography.scale.brand,
+    textAlign: "center",
+    includeFontPadding: false,
   },
 });

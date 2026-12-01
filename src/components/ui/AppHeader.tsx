@@ -1,11 +1,11 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Settings, Syringe } from 'lucide-react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { APP } from '@/lib/demo-data';
-
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowLeft, Settings } from "lucide-react-native";
+import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
+import { APP } from "@/lib/demo-data";
+import Svg, { Path } from "react-native-svg";
 type Props = {
   /** Muestra la flecha de retroceso (Ley de Jakob). */
   back?: boolean;
@@ -35,7 +35,18 @@ export function AppHeader({
   const brandContent = (
     <>
       <View style={styles.logo}>
-        <Syringe size={20} color={Colors.white} />
+        <Svg width={20} height={20} viewBox="0 0 24 24">
+          <Path
+            d="M10.5 3.5a7.071 7.071 0 0 1 10 10l-7 7a7.071 7.071 0 0 1-10-10z"
+            fill="none"
+            stroke={Colors.white}
+            strokeWidth={2}
+          />
+          <Path
+            d="m7 7 10 10-3.5 3.5a7.071 7.071 0 0 1-10-10z"
+            fill={Colors.white}
+          />
+        </Svg>
       </View>
       <View style={styles.brandText}>
         <View style={styles.nameRow}>
@@ -89,7 +100,7 @@ export function AppHeader({
         {right ?? (
           <Pressable
             style={styles.iconButton}
-            onPress={() => router.push('/configuracion')}
+            onPress={() => router.push("/configuracion")}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Ajustes"
@@ -116,8 +127,8 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: 69,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: Spacing.gutter,
     paddingVertical: Spacing.two,
     gap: Spacing.two,
@@ -127,34 +138,34 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 14,
     backgroundColor: Colors.canvasAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     flexShrink: 1,
   },
   brandCenter: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     top: 0,
     bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   logo: {
     width: 44,
     height: 44,
     borderRadius: 14,
     backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   brandText: { flexShrink: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.one },
   name: {
     fontSize: Typography.scale.brand,
     fontFamily: Typography.fontFamilyBold,
