@@ -1,16 +1,26 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SuccessDialog } from '@/components/ui';
+import { useUndoCountdown } from '@/hooks/use-undo-countdown';
 import { formatBs, formatQty } from '@/lib/format';
 import { undoLast } from '@/lib/repository';
 
-const UNDO_WINDOW_MS = 5000;
+function positiveInt(value: string | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, Math.trunc(parsed));
+}
+
+function positiveNumber(value: string | undefined): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, parsed);
+}
 
 /**
- * POPUP · Descarte exitoso.
- * El contenedor, el scrim y el diálogo son compartidos (`SuccessDialog`).
- * Los params llegan desde `descartar/[id]` con el contrato del bloque 4.
+ * Confirmación de descarte con deshacer de 5 s.
+ * Recibe el contrato nuevo de `descartar/[id]` y tolera los params viejos.
  */
 export default function DescarteExitosoScreen() {
   const router = useRouter();
@@ -23,80 +33,55 @@ export default function DescarteExitosoScreen() {
     remaining?: string;
     reason?: string;
     origin?: string;
+    // Compatibilidad con el contrato viejo.
+    nombre?: string;
+    cantidad?: string;
+    motivo?: string;
   }>();
 
-  const [canUndo, setCanUndo] = useState(true);
-  const announced = useRef(false);
-
-  const name = params.name?.trim() || 'Medicamento';
-  const lot = params.lot?.trim() || 'sin lote';
-  const unit = params.unit?.trim() || 'unidades';
-  const reason = params.reason?.trim() || 'No especificado';
-  const qty = toSafeNumber(params.qty);
-  const total = toSafeNumber(params.total);
-  const remaining = toSafeNumber(params.remaining);
-  const origin = params.origin === 'stock' ? 'stock' : 'vencer';
+  const secondsLeft = useUndoCountdown(5);
 
   useEffect(() => {
-    if (announced.current) return;
-    announced.current = true;
-    AccessibilityInfo.announceForAccessibility(
-      `Descarte registrado. ${name}, lote ${lot}.`
-    );
-  }, [lot, name]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setCanUndo(false), UNDO_WINDOW_MS);
-    return () => clearTimeout(timer);
+    AccessibilityInfo.announceForAccessibility('Descarte registrado');
   }, []);
 
-  const summary = useMemo(
-    () => [
-      { label: 'CANTIDAD DESCARTADA', value: formatQty(qty, unit) },
-      { label: 'TOTAL PÉRDIDA', value: formatBs(total) },
-    ],
-    [qty, total, unit]
-  );
+  const name = params.name ?? params.nombre ?? 'Medicamento';
+  const lot = params.lot ?? '';
+  const unit = params.unit ?? 'unidades';
+  const qty = positiveInt(params.qty ?? params.cantidad);
+  const total = positiveNumber(params.total);
+  const remaining = positiveInt(params.remaining);
+  const target = params.origin === 'stock' ? '/stock' : '/por-vencer';
 
-  const note = `Motivo: ${reason} · Stock restante: ${formatQty(remaining, unit)}`;
-
-  const goToOrigin = () => {
-    router.dismissAll();
-    router.push(origin === 'stock' ? '/stock' : '/por-vencer');
+  const finish = () => {
+    router.dismissTo(target);
   };
 
   const handleUndo = () => {
-    if (!canUndo) return;
-    const undone = undoLast();
-    if (undone) {
-      AccessibilityInfo.announceForAccessibility('Descarte deshecho');
+    const restored = undoLast();
+    if (!restored) {
+      AccessibilityInfo.announceForAccessibility('El plazo para deshacer terminó');
     }
-    goToOrigin();
+    finish();
   };
 
   return (
-    <View style={styles.root} accessibilityViewIsModal>
+    <View style={{ flex: 1 }}>
       <SuccessDialog
         title="¡Descarte registrado!"
-        message="La salida ha sido descontada del inventario del mostrador."
-        detail={`${name} · Lote ${lot}`}
-        summary={summary}
-        note={note}
+        message="El lote se retiró del estante y quedó registrado en el historial de bajas."
+        detail={lot ? `${name} · Lote ${lot}` : name}
+        summary={[
+          { label: 'CANTIDAD DESCARTADA', value: formatQty(qty, unit) },
+          { label: 'TOTAL PERDIDO', value: formatBs(total) },
+        ]}
+        note={`Stock restante en estante: ${formatQty(remaining, unit)}`}
         primaryLabel="Continuar atendiendo"
-        onPrimary={goToOrigin}
-        secondaryLabel={canUndo ? 'Deshacer (5 s)' : undefined}
-        onSecondary={canUndo ? handleUndo : undefined}
-        onClose={goToOrigin}
+        onPrimary={finish}
+        secondaryLabel={secondsLeft > 0 ? `Deshacer (${secondsLeft} s)` : undefined}
+        onSecondary={secondsLeft > 0 ? handleUndo : undefined}
+        onClose={finish}
       />
     </View>
   );
 }
-
-function toSafeNumber(value: string | undefined): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-}
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-});

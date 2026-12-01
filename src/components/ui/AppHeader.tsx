@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Settings, Syringe } from 'lucide-react-native';
+import { ArrowLeft, Settings } from 'lucide-react-native';
+import Svg, { G, Line, Rect } from 'react-native-svg';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { APP } from '@/lib/demo-data';
 
@@ -12,61 +13,109 @@ type Props = {
   onBack?: () => void;
   /** Reemplaza el botón de ajustes de la derecha. */
   right?: React.ReactNode;
+  /** Compatibilidad: este layout ya centra la marca siempre. */
+  centerBrand?: boolean;
+  /** Convierte la marca en un botón (p. ej. para volver al inicio). */
+  onBrandPress?: () => void;
 };
 
 /**
  * Barra superior única de la app: marca + farmacia + ajustes.
  * Va fuera del scroll y aplica el safe-area superior.
  */
-export function AppHeader({ back = false, onBack, right }: Props) {
+export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const brandContent = (
+    <>
+      <View style={styles.logo}>
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <G transform="rotate(45 12 12)">
+            <Rect x={8} y={3} width={8} height={18} rx={4} fill={Colors.white} />
+            <Line
+              x1={8}
+              y1={12}
+              x2={16}
+              y2={12}
+              stroke={Colors.primary}
+              strokeWidth={2}
+            />
+          </G>
+        </Svg>
+      </View>
+      <View style={styles.brandText}>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {APP.name}
+          </Text>
+          <View style={styles.dot} />
+        </View>
+        <Text style={styles.pharmacy} numberOfLines={1}>
+          {APP.pharmacy}
+        </Text>
+      </View>
+    </>
+  );
+
+  const brand = onBrandPress ? (
+    <Pressable
+      style={styles.brand}
+      onPress={onBrandPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
+    >
+      {brandContent}
+    </Pressable>
+  ) : (
+    <View style={styles.brand} accessibilityRole="header">
+      {brandContent}
+    </View>
+  );
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        {back ? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={onBack ?? (() => router.back())}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-          >
-            <ArrowLeft size={22} color={Colors.text} />
-          </Pressable>
-        ) : null}
-
-        <View style={styles.brand} accessibilityRole="header">
-          <View style={styles.logo}>
-            <Syringe size={20} color={Colors.white} />
-          </View>
-          <View style={styles.brandText}>
-            <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {APP.name}
-              </Text>
-              <View style={styles.dot} />
-            </View>
-            <Text style={styles.pharmacy} numberOfLines={1}>
-              {APP.pharmacy}
-            </Text>
-          </View>
+        <View style={styles.side}>
+          {back ? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => {
+                if (onBack) {
+                  onBack();
+                  return;
+                }
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/');
+                }
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <ArrowLeft size={22} color={Colors.text} />
+            </Pressable>
+          ) : null}
         </View>
 
-        <View style={styles.spacer} />
+        {brand}
 
-        {right ?? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => router.push('/configuracion')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Ajustes"
-          >
-            <Settings size={20} color={Colors.text} />
-          </Pressable>
-        )}
+        <View style={styles.side}>
+          {right ?? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => router.push('/configuracion')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Ajustes"
+            >
+              <Settings size={20} color={Colors.text} />
+            </Pressable>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -84,7 +133,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.gutter,
     paddingVertical: Spacing.two,
-    gap: Spacing.two,
+  },
+  side: {
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconButton: {
     width: 44,
@@ -95,10 +148,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brand: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.two,
-    flexShrink: 1,
   },
   logo: {
     width: 44,
@@ -117,16 +172,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   dot: {
-    width: 6,
-    height: 6,
+    width: 8,
+    height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Colors.success.accent,
   },
   pharmacy: {
-    fontSize: Typography.scale.label,
+    fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilySemiBold,
     color: Colors.textSecondary,
     marginTop: 1,
   },
-  spacer: { flex: 1 },
 });

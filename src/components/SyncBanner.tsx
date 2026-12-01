@@ -75,7 +75,7 @@ export function SyncBanner() {
     return (
       <View
         pointerEvents="none"
-        style={[styles.doneWrap, { bottom: insets.bottom + 76 }]}
+        style={[styles.doneWrap, { bottom: insets.bottom + 142 }]}
       >
         <View
           style={styles.donePill}
@@ -107,7 +107,6 @@ export function SyncBanner() {
     <View
       style={styles.banner}
       accessible
-      accessibilityRole="status"
       accessibilityLiveRegion="polite"
       accessibilityLabel={
         isOffline ? `Sin conexión. ${body}` : `Sincronizando cambios. ${body}`
@@ -214,10 +213,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+    zIndex: 1000,
+    elevation: 24,
   },
   donePill: {
     minWidth: 152,
     height: 32,
+    zIndex: 1000,
+    elevation: 24,
     borderRadius: Radius.pill,
     backgroundColor: Colors.success.bg,
     borderWidth: 1,
