@@ -1,4 +1,4 @@
-import * as SQLite from 'expo-sqlite';
+import type { SQLiteDatabase } from 'expo-sqlite';
 
 /**
  * Espejo local (offline) del esquema de Supabase.
@@ -10,12 +10,21 @@ import * as SQLite from 'expo-sqlite';
  */
 const DB_NAME = 'alivia_local_v2.db';
 
-let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+let dbPromise: Promise<SQLiteDatabase> | null = null;
+
+/**
+ * Import perezoso: en web/SSR el módulo nativo `expo-sqlite` no existe y no
+ * debe romper la carga de las rutas. En Android/iOS se resuelve al primer uso.
+ */
+async function openLocalDatabase() {
+  const SQLite = await import('expo-sqlite');
+  return SQLite.openDatabaseAsync(DB_NAME);
+}
 
 export async function getLocalDatabase() {
   if (!dbPromise) {
     dbPromise = (async () => {
-      const db = await SQLite.openDatabaseAsync(DB_NAME);
+      const db = await openLocalDatabase();
       await initLocalTables(db);
       return db;
     })().catch((error) => {
@@ -29,7 +38,7 @@ export async function getLocalDatabase() {
 
 export const initLocalDb = getLocalDatabase;
 
-async function initLocalTables(db: SQLite.SQLiteDatabase) {
+async function initLocalTables(db: SQLiteDatabase) {
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
