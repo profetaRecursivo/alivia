@@ -1,20 +1,21 @@
-import React from 'react';
+import React from "react";
 import {
   ActivityIndicator,
   StyleSheet,
   Text,
   TouchableOpacity,
   ViewStyle,
-} from 'react-native';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+} from "react-native";
+import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'disabled';
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "disabled";
 
 type Props = {
   label: string;
   onPress?: () => void;
   variant?: ButtonVariant;
   icon?: React.ReactNode;
+  iconPosition?: "left" | "right";
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
@@ -31,14 +32,15 @@ type Props = {
 export function Button({
   label,
   onPress,
-  variant = 'primary',
+  variant = "primary",
   icon,
+  iconPosition = "left",
   disabled = false,
   loading = false,
   fullWidth = true,
   style,
 }: Props) {
-  const isDisabled = disabled || variant === 'disabled';
+  const isDisabled = disabled || variant === "disabled";
   const palette = getPalette(variant, isDisabled);
 
   return (
@@ -53,7 +55,7 @@ export function Button({
         {
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          borderWidth: palette.border === 'transparent' ? 0 : 1,
+          borderWidth: palette.border === "transparent" ? 0 : 1,
         },
         !fullWidth && styles.autoWidth,
         style,
@@ -63,10 +65,14 @@ export function Button({
         <ActivityIndicator color={palette.text} size="small" />
       ) : (
         <>
-          {icon}
-          <Text style={[styles.label, { color: palette.text }]} numberOfLines={1}>
+          {iconPosition === "left" && icon}
+          <Text
+            style={[styles.label, { color: palette.text }]}
+            numberOfLines={1}
+          >
             {label}
           </Text>
+          {iconPosition === "right" && icon}
         </>
       )}
     </TouchableOpacity>
@@ -75,16 +81,24 @@ export function Button({
 
 function getPalette(variant: ButtonVariant, disabled: boolean) {
   if (disabled) {
-    return { bg: Colors.disabledBg, text: Colors.textDisabled, border: 'transparent' };
+    return {
+      bg: Colors.disabledBg,
+      text: Colors.textDisabled,
+      border: "transparent",
+    };
   }
   switch (variant) {
-    case 'secondary':
-      return { bg: Colors.field, text: Colors.textSecondary, border: Colors.borderStrong };
-    case 'ghost':
-      return { bg: 'transparent', text: Colors.primary, border: 'transparent' };
-    case 'primary':
+    case "secondary":
+      return {
+        bg: Colors.field,
+        text: Colors.textSecondary,
+        border: Colors.borderStrong,
+      };
+    case "ghost":
+      return { bg: "transparent", text: Colors.primary, border: "transparent" };
+    case "primary":
     default:
-      return { bg: Colors.primary, text: Colors.white, border: 'transparent' };
+      return { bg: Colors.primary, text: Colors.white, border: "transparent" };
   }
 }
 
@@ -93,12 +107,12 @@ const styles = StyleSheet.create({
     minHeight: Spacing.touchTarget,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.sm,
   },
-  autoWidth: { alignSelf: 'flex-start' },
+  autoWidth: { alignSelf: "flex-start" },
   label: {
     fontSize: Typography.scale.cta,
     fontFamily: Typography.fontFamilyBold,
