@@ -140,7 +140,7 @@ export default function ConfiguracionScreen() {
               <SyncBanner />
             </>
           }
-          bottomInset={false}
+          bottomInset={true}
           contentContainerStyle={styles.content}
         >
           <View style={styles.heading}>
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamilySemiBold,
   },
   footer: {
-    marginTop: Spacing.xl,
+    marginTop: 0,
     alignItems: "center",
   },
   version: {
@@ -361,6 +361,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   toast: {
+    marginTop: -Spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
