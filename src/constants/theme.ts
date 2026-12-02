@@ -23,6 +23,7 @@ const brandLight = {
     strong: '#D32F2F', // Iconos y cifras KPI
     bg: '#FEE2E2',
     border: '#EF4444',
+    cardBg: '#FFF5F5',
   },
   attention: {
     text: '#E65100',
@@ -30,6 +31,7 @@ const brandLight = {
     bg: '#FEF3C7',
     softBg: '#FFF1E6',
     border: '#F59E0B',
+    cardBg: '#FFFBF0',
   },
   regular: {
     text: '#0369A1',
