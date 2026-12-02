@@ -3,18 +3,19 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, Settings } from "lucide-react-native";
+import Svg, { Path } from "react-native-svg";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { APP } from "@/lib/demo-data";
-import Svg, { Path } from "react-native-svg";
+
 type Props = {
   /** Muestra la flecha de retroceso (Ley de Jakob). */
   back?: boolean;
   onBack?: () => void;
   /** Reemplaza el botón de ajustes de la derecha. */
   right?: React.ReactNode;
-  /** Centra la marca horizontalmente, sin que los botones laterales la desplacen. */
+  /** Compatibilidad: este layout ya centra la marca siempre. */
   centerBrand?: boolean;
-  /** Convierte la marca en un botón (por ejemplo, para volver al inicio). */
+  /** Convierte la marca en un botón (p. ej. para volver al inicio). */
   onBrandPress?: () => void;
 };
 
@@ -22,13 +23,7 @@ type Props = {
  * Barra superior única de la app: marca + farmacia + ajustes.
  * Va fuera del scroll y aplica el safe-area superior.
  */
-export function AppHeader({
-  back = false,
-  onBack,
-  right,
-  centerBrand = false,
-  onBrandPress,
-}: Props) {
+export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -81,39 +76,45 @@ export function AppHeader({
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        {back ? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={onBack ?? (() => router.back())}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-          >
-            <ArrowLeft size={22} color={Colors.text} />
-          </Pressable>
-        ) : null}
+        <View style={styles.side}>
+          {back ? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => {
+                if (onBack) {
+                  onBack();
+                  return;
+                }
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace("/");
+                }
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <ArrowLeft size={22} color={Colors.text} />
+            </Pressable>
+          ) : null}
+        </View>
 
-        {centerBrand ? null : brand}
+        {brand}
 
-        <View style={styles.spacer} />
-
-        {right ?? (
-          <Pressable
-            style={styles.iconButton}
-            onPress={() => router.push("/configuracion")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Ajustes"
-          >
-            <Settings size={20} color={Colors.text} />
-          </Pressable>
-        )}
-
-        {centerBrand ? (
-          <View style={styles.brandCenter} pointerEvents="box-none">
-            {brand}
-          </View>
-        ) : null}
+        <View style={styles.side}>
+          {right ?? (
+            <Pressable
+              style={styles.iconButton}
+              onPress={() => router.push("/configuracion")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Ajustes"
+            >
+              <Settings size={20} color={Colors.text} />
+            </Pressable>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -131,7 +132,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: Spacing.gutter,
     paddingVertical: Spacing.two,
-    gap: Spacing.two,
+  },
+  side: {
+    width: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   iconButton: {
     width: 44,
@@ -142,19 +147,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   brand: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.two,
-    flexShrink: 1,
-  },
-  brandCenter: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    alignItems: "center",
     justifyContent: "center",
+    gap: Spacing.two,
   },
   logo: {
     width: 44,
@@ -165,7 +163,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   brandText: { flexShrink: 1 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: Spacing.one },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+  },
   name: {
     fontSize: Typography.scale.brand,
     fontFamily: Typography.fontFamilyBold,
@@ -173,16 +175,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   dot: {
-    width: 6,
-    height: 6,
+    width: 8,
+    height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Colors.success.accent,
   },
   pharmacy: {
-    fontSize: Typography.scale.label,
+    fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilySemiBold,
     color: Colors.textSecondary,
     marginTop: 1,
   },
-  spacer: { flex: 1 },
 });
