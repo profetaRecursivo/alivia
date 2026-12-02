@@ -1,11 +1,11 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Settings } from 'lucide-react-native';
-import Svg, { G, Line, Rect } from 'react-native-svg';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { APP } from '@/lib/demo-data';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowLeft, Settings } from "lucide-react-native";
+import Svg, { Path } from "react-native-svg";
+import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
+import { APP } from "@/lib/demo-data";
 
 type Props = {
   /** Muestra la flecha de retroceso (Ley de Jakob). */
@@ -30,18 +30,17 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
   const brandContent = (
     <>
       <View style={styles.logo}>
-        <Svg width={24} height={24} viewBox="0 0 24 24">
-          <G transform="rotate(45 12 12)">
-            <Rect x={8} y={3} width={8} height={18} rx={4} fill={Colors.white} />
-            <Line
-              x1={8}
-              y1={12}
-              x2={16}
-              y2={12}
-              stroke={Colors.primary}
-              strokeWidth={2}
-            />
-          </G>
+        <Svg width={20} height={20} viewBox="0 0 24 24">
+          <Path
+            d="M10.5 3.5a7.071 7.071 0 0 1 10 10l-7 7a7.071 7.071 0 0 1-10-10z"
+            fill="none"
+            stroke={Colors.white}
+            strokeWidth={2}
+          />
+          <Path
+            d="m7 7 10 10-3.5 3.5a7.071 7.071 0 0 1-10-10z"
+            fill={Colors.white}
+          />
         </Svg>
       </View>
       <View style={styles.brandText}>
@@ -89,7 +88,7 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
                 if (router.canGoBack()) {
                   router.back();
                 } else {
-                  router.replace('/');
+                  router.replace("/");
                 }
               }}
               hitSlop={8}
@@ -107,7 +106,7 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
           {right ?? (
             <Pressable
               style={styles.iconButton}
-              onPress={() => router.push('/configuracion')}
+              onPress={() => router.push("/configuracion")}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Ajustes"
@@ -129,30 +128,30 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: 69,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: Spacing.gutter,
     paddingVertical: Spacing.two,
   },
   side: {
     width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   iconButton: {
     width: 44,
     height: 44,
     borderRadius: 14,
     backgroundColor: Colors.canvasAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   brand: {
     flex: 1,
     minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.two,
   },
   logo: {
@@ -160,11 +159,15 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 14,
     backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   brandText: { flexShrink: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+  },
   name: {
     fontSize: Typography.scale.brand,
     fontFamily: Typography.fontFamilyBold,

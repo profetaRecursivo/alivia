@@ -1,107 +1,320 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Colors, Typography, Spacing } from '@/constants/theme';
-import { AlertCircle, Clock, Settings } from 'lucide-react-native';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { ArrowRight, CheckCircle2, History } from "lucide-react-native";
+import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
+import { AppHeader } from "@/components/ui/AppHeader";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Screen } from "@/components/ui/Screen";
+import { SyncBanner } from "@/components/SyncBanner";
+import { useHydrated, useMetrics } from "@/lib/repository";
 
-// INTEGRANTE 1: Dashboard y métricas generales
 export default function DashboardScreen() {
   const router = useRouter();
-  const [stats] = useState({ expired: 3, critical: 12, monitored: 148 });
+  const metrics = useMetrics();
+  const hydrated = useHydrated();
+  const empty = metrics.expired === 0 && metrics.near === 0;
+
+  const cards = [
+    {
+      label: "Vencidos",
+      tag: "ATENCIÓN INMEDIATA",
+      value: metrics.expired,
+      description: "Retirar del estante hoy",
+      color: Colors.critical.strong,
+      background: Colors.critical.cardBg,
+      route: "/por-vencer?tab=15",
+    },
+    {
+      label: "Próximos a vencer",
+      tag: "REVISAR VENCIMIENTOS",
+      value: metrics.near,
+      description: "Ofrecer primero al cliente (FEFO)",
+      color: Colors.attention.text,
+      background: Colors.attention.cardBg,
+      route: "/por-vencer?tab=30",
+    },
+    {
+      label: "Medicamentos registrados",
+      tag: "STOCK VIGILADO",
+      value: metrics.total,
+      description: "En control continuo",
+      color: Colors.textMuted,
+      background: Colors.field,
+      route: "/stock",
+    },
+  ] as const;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.appName}>Alivia</Text>
-          <Text style={styles.pharmacyName}>Farmacia San Martín</Text>
-        </View>
-        <TouchableOpacity 
-          style={styles.settingsButton}
-          onPress={() => router.push('/configuracion')}
+    <Screen
+      header={
+        <>
+          <AppHeader centerBrand />
+          <SyncBanner />
+        </>
+      }
+      contentContainerStyle={styles.content}
+    >
+      {!hydrated ? (
+        <View
+          style={styles.content}
+          accessible
+          accessibilityLabel="Cargando métricas"
+          accessibilityState={{ busy: true }}
         >
-          <Settings size={22} color={Colors.text} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Saludo y Mostrador Activo */}
-      <View style={styles.bannerActive}>
-        <Text style={styles.bannerTag}>MOSTRADOR ACTIVO</Text>
-        <Text style={styles.title}>Hola, esto necesita tu atención hoy</Text>
-        <Text style={styles.subtitle}>Revisa los medicamentos antes de atender al siguiente cliente.</Text>
-      </View>
-
-      {/* Tarjeta 1: Vencidos (Crítico) */}
-      <View style={[styles.card, { borderColor: Colors.critical.border }]}>
-        <View style={[styles.badgeIcon, { backgroundColor: Colors.critical.bg }]}>
-          <AlertCircle size={24} color={Colors.critical.text} />
+          {cards.map((card) => (
+            <Card key={card.label} style={styles.kpi}>
+              <View style={styles.skeleton} />
+            </Card>
+          ))}
         </View>
-        <View style={styles.cardContent}>
-          <Text style={[styles.metricNumber, { color: Colors.critical.text }]}>{stats.expired}</Text>
-          <Text style={styles.metricLabel}>Vencidos</Text>
-          <Text style={styles.metricDesc}>Retirar de estante hoy</Text>
-        </View>
-      </View>
+      ) : empty ? (
+        <View style={styles.empty}>
+          <EmptyState
+            icon={
+              <CheckCircle2 size={Spacing.lg * 2} color={Colors.success.text} />
+            }
+            title="¡Stock al día!"
+            description="No hay medicamentos vencidos ni próximos a vencer en los estantes."
+          />
 
-      {/* Tarjeta 2: Próximos a Vencer (Atención) */}
-      <View style={[styles.card, { borderColor: Colors.attention.border }]}>
-        <View style={[styles.badgeIcon, { backgroundColor: Colors.attention.bg }]}>
-          <Clock size={24} color={Colors.attention.text} />
-        </View>
-        <View style={styles.cardContent}>
-          <Text style={[styles.metricNumber, { color: Colors.attention.text }]}>{stats.critical}</Text>
-          <Text style={styles.metricLabel}>Próximos a vencer</Text>
-          <Text style={styles.metricDesc}>Ofrecer primero al cliente (FEFO)</Text>
-        </View>
-      </View>
+          <Button
+            label="Consultar stock general"
+            icon={
+              <ArrowRight size={Typography.scale.brand} color={Colors.white} />
+            }
+            onPress={() => router.push("/stock")}
+          />
 
-      {/* Botón Principal: Ver Alertas */}
-      <TouchableOpacity 
-        style={styles.primaryButton}
-        onPress={() => router.push('/por-vencer')}
+          <Text style={styles.note}>
+            Ver los {metrics.total} medicamentos en control regular
+          </Text>
+        </View>
+      ) : (
+        <>
+          <Card style={styles.banner}>
+            <Text style={styles.tag}>MOSTRADOR ACTIVO</Text>
+
+            <Text style={styles.title} accessibilityRole="header">
+              Hola, esto necesita tu atención hoy
+            </Text>
+
+            <Text style={styles.description}>
+              Revisa los medicamentos antes de atender al siguiente cliente.
+            </Text>
+          </Card>
+
+          {cards.map((card) => (
+            <Pressable
+              key={card.label}
+              accessibilityRole="button"
+              accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
+              onPress={() => router.push(card.route)}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Card
+                style={{
+                  ...styles.kpi,
+                  backgroundColor: card.background,
+                }}
+                accent={card.color}
+              >
+                <View style={styles.kpiInfo}>
+                  <View style={styles.tagRow}>
+                    <View
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                    >
+                      <View
+                        style={[
+                          styles.alertIcon,
+                          { backgroundColor: card.color },
+                        ]}
+                      >
+                        <Text style={styles.alertIconText}>!</Text>
+                      </View>
+                    </View>
+
+                    <Text style={[styles.kpiTag, { color: card.color }]}>
+                      {card.tag}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.label}>{card.label}</Text>
+
+                  <Text style={styles.description}>{card.description}</Text>
+                </View>
+
+                <View style={styles.numberBox}>
+                  <Text style={[styles.number, { color: card.color }]}>
+                    {card.value}
+                  </Text>
+                </View>
+              </Card>
+            </Pressable>
+          ))}
+
+          <Button
+            label="Ver alertas"
+            iconPosition="right"
+            fullWidth
+            style={styles.alertButton}
+            icon={
+              <ArrowRight
+                size={Typography.scale.brand}
+                color={Colors.white}
+                style={{ transform: [{ translateY: 2 }] }}
+              />
+            }
+            onPress={() => router.push("/por-vencer")}
+          />
+        </>
+      )}
+
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push("/historial")}
+        style={({ pressed }) => [
+          styles.history,
+          { opacity: pressed ? 0.85 : 1 },
+        ]}
       >
-        <Text style={styles.primaryButtonText}>Ver alertas →</Text>
-        <Text style={styles.primaryButtonSub}>Presiona para abrir los 12 productos prioritarios</Text>
-      </TouchableOpacity>
-    </ScrollView>
+        <History
+          size={Typography.scale.h2}
+          color={Colors.primaryContainerText}
+        />
+
+        <Text style={styles.historyText}>
+          Ver historial completo de productos retirados
+        </Text>
+      </Pressable>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.canvas },
-  content: { padding: Spacing.lg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.lg },
-  appName: { fontSize: 18, fontFamily: Typography.fontFamilyBold, color: Colors.primary },
-  pharmacyName: { fontSize: Typography.scale.metadata, color: Colors.textSecondary },
-  settingsButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  bannerActive: { marginBottom: Spacing.xl },
-  bannerTag: { fontSize: 11, fontFamily: Typography.fontFamilyBold, color: Colors.primary, letterSpacing: 0.5 },
-  title: { fontSize: Typography.scale.h1, fontFamily: Typography.fontFamilyBold, color: Colors.text, marginTop: 4 },
-  subtitle: { fontSize: Typography.scale.body, color: Colors.textSecondary, marginTop: 4 },
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.md,
+  content: {
+    gap: Spacing.md,
   },
-  badgeIcon: { width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center', marginRight: Spacing.md },
-  cardContent: { flex: 1 },
-  metricNumber: { fontSize: Typography.scale.display, fontFamily: Typography.fontFamilyBold },
-  metricLabel: { fontSize: Typography.scale.h2, fontFamily: Typography.fontFamilyBold, color: Colors.text },
-  metricDesc: { fontSize: Typography.scale.metadata, color: Colors.textSecondary },
-  primaryButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
+  banner: {
+    minHeight: 143,
     padding: Spacing.lg,
-    alignItems: 'center',
-    marginTop: Spacing.md,
-    minHeight: 56,
-    justifyContent: 'center',
+    gap: Spacing.sm,
   },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 18, fontFamily: Typography.fontFamilyBold },
-  primaryButtonSub: { color: Colors.primaryContainer, fontSize: 12, marginTop: 2 },
+  tag: {
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.primary,
+    letterSpacing: 0.5,
+  },
+  title: {
+    fontSize: Typography.scale.h1,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  description: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+  },
+  kpi: {
+    minHeight: 102,
+    padding: Spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+
+    // Elimina la sombra solo de las tarjetas de métricas.
+    shadowColor: "transparent",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  tagRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  kpiTag: {
+    flexShrink: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+  },
+  kpiInfo: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  label: {
+    fontSize: Typography.scale.brand,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  numberBox: {
+    minWidth: 45,
+    minHeight: 45,
+    paddingHorizontal: Spacing.xs,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  number: {
+    fontSize: Typography.scale.display,
+    fontFamily: Typography.fontFamilyBold,
+  },
+  alertButton: {
+    minHeight: 61,
+  },
+  history: {
+    minHeight: Spacing.touchTarget,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.primaryContainer,
+  },
+  historyText: {
+    flexShrink: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.primaryContainerText,
+    textAlign: "center",
+  },
+  empty: {
+    alignItems: "center",
+    gap: Spacing.lg,
+  },
+  note: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+    textAlign: "center",
+  },
+  skeleton: {
+    flex: 1,
+    height: Spacing.touchTarget,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.field,
+  },
+  alertIcon: {
+    width: Typography.scale.brand,
+    height: Typography.scale.brand,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alertIconText: {
+    color: Colors.white,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyBold,
+    lineHeight: Typography.scale.brand,
+    textAlign: "center",
+    includeFontPadding: false,
+  },
 });

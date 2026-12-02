@@ -1,96 +1,406 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Switch, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Colors, Typography, Spacing } from '@/constants/theme';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CheckCircle2 } from "lucide-react-native";
+import {
+  Colors,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
+import { AppHeader } from "@/components/ui/AppHeader";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Screen } from "@/components/ui/Screen";
+import { SyncBanner } from "@/components/SyncBanner";
+import { APP } from "@/lib/demo-data";
+import { getPreference, setPreference } from "@/lib/preferences";
+import { useRouter } from "expo-router";
 
-// INTEGRANTE 1: Pantalla de Configuración de Umbrales de Aviso (15, 30 y 60 días)
+const rules = [
+  {
+    key: "notify60",
+    title: "Notificar 60 días antes (Regular)",
+    description:
+      "Aviso temprano para coordinar cambios o devoluciones con el distribuidor.",
+    color: Colors.success.text,
+  },
+  {
+    key: "notify30",
+    title: "Notificar 30 días antes (Atención)",
+    description:
+      "Prioriza este producto al frente del mostrador para venta oportuna.",
+    color: Colors.attention.text,
+  },
+  {
+    key: "notify15",
+    title: "Notificar 15 días antes (Crítico)",
+    description:
+      "Alerta prioritaria para retirar del estante los productos próximos a vencer.",
+    color: Colors.critical.text,
+  },
+] as const;
+
+type PreferenceKey = (typeof rules)[number]["key"];
+type Preferences = Record<PreferenceKey, boolean>;
+
+const savedMessage = "Preferencias de avisos actualizadas automáticamente";
+
 export default function ConfiguracionScreen() {
   const router = useRouter();
-  const [notify60, setNotify60] = useState(true);
-  const [notify30, setNotify30] = useState(true);
-  const [notify15, setNotify15] = useState(true);
+  const insets = useSafeAreaInsets();
+  const [preferences, setPreferences] = useState<Preferences>({
+    notify60: true,
+    notify30: true,
+    notify15: true,
+  });
+  const [loaded, setLoaded] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const [termsVisible, setTermsVisible] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadPreferences() {
+      const [notify60, notify30, notify15] = await Promise.all([
+        getPreference("notify60", true),
+        getPreference("notify30", true),
+        getPreference("notify15", true),
+      ]);
+
+      if (mounted) {
+        setPreferences({ notify60, notify30, notify15 });
+        setLoaded(true);
+      }
+    }
+
+    void loadPreferences();
+
+    return () => {
+      mounted = false;
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+      }
+    };
+  }, []);
+
+  function togglePreference(key: PreferenceKey) {
+    const value = !preferences[key];
+
+    setPreferences((previous) => ({ ...previous, [key]: value }));
+    void setPreference(key, value);
+
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+    }
+
+    setToastVisible(true);
+    AccessibilityInfo.announceForAccessibility(savedMessage);
+
+    timer.current = setTimeout(() => {
+      setToastVisible(false);
+      timer.current = null;
+    }, 3000);
+  }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Botón Volver */}
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-        <ArrowLeft size={24} color={Colors.text} />
-      </TouchableOpacity>
+    <View style={styles.root}>
+      <View
+        style={styles.root}
+        accessibilityElementsHidden={termsVisible}
+        importantForAccessibility={
+          termsVisible ? "no-hide-descendants" : "auto"
+        }
+      >
+        <Screen
+          header={
+            <>
+              <AppHeader
+                back
+                right={<></>}
+                onBack={() => {
+                  if (router.canGoBack()) {
+                    router.back();
+                  } else {
+                    router.replace("/");
+                  }
+                }}
+              />
+              <SyncBanner />
+            </>
+          }
+          bottomInset={true}
+          contentContainerStyle={styles.content}
+        >
+          <View style={styles.heading}>
+            <Text style={styles.title} accessibilityRole="header">
+              Configuración
+            </Text>
+            <Text style={styles.section}>Avisos automáticos</Text>
+          </View>
 
-      <Text style={styles.title}>Configuración</Text>
-      <Text style={styles.subtitle}>Avisos automáticos</Text>
-      <Text style={styles.desc}>
-        Elige con cuánto tiempo de anticipación quieres que Alivia te avise al celular para que no pierdas ningún producto.
-      </Text>
+          <Card style={styles.controlCard}>
+            <Text style={styles.controlTitle}>Control de avisos</Text>
+            <Text style={styles.description}>
+              Elige con cuánto tiempo de anticipación quieres que Alivia te
+              avise al celular para que no pierdas ningún producto.
+            </Text>
+          </Card>
 
-      {/* Regla 60 días */}
-      <View style={styles.ruleCard}>
-        <View style={styles.ruleInfo}>
-          <Text style={styles.ruleTitle}>Notificar 60 días antes (Regular)</Text>
-          <Text style={styles.ruleDesc}>Aviso temprano para coordinar cambios o devoluciones con el distribuidor.</Text>
+          {rules.map((rule) => (
+            <Pressable
+              key={rule.key}
+              disabled={!loaded}
+              accessibilityRole="switch"
+              accessibilityLabel={`${rule.title}. ${rule.description}`}
+              accessibilityState={{
+                checked: preferences[rule.key],
+                disabled: !loaded,
+              }}
+              onPress={() => togglePreference(rule.key)}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Card style={styles.ruleCard}>
+                <View style={styles.ruleInfo}>
+                  <Text style={[styles.ruleTitle, { color: rule.color }]}>
+                    {rule.title}
+                  </Text>
+                  <Text style={styles.description}>{rule.description}</Text>
+                </View>
+
+                <View
+                  pointerEvents="none"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <Switch
+                    accessible={false}
+                    value={preferences[rule.key]}
+                    trackColor={{
+                      false: Colors.border,
+                      true: Colors.primary,
+                    }}
+                    thumbColor={Colors.white}
+                    ios_backgroundColor={Colors.border}
+                  />
+                </View>
+              </Card>
+            </Pressable>
+          ))}
+
+          <View style={styles.footer}>
+            <Text style={styles.version}>
+              {APP.version} · {APP.city}.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setTermsVisible(true)}
+              style={({ pressed }) => [
+                styles.termsButton,
+                { opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Text style={styles.termsLink}>Términos y condiciones</Text>
+            </Pressable>
+          </View>
+
+          {toastVisible ? (
+            <View
+              style={styles.toast}
+              pointerEvents="none"
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <CheckCircle2
+                size={Typography.scale.brand}
+                color={Colors.success.text}
+              />
+              <Text style={styles.toastText}>{savedMessage}</Text>
+            </View>
+          ) : null}
+        </Screen>
+      </View>
+
+      <Modal
+        visible={termsVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTermsVisible(false)}
+        onShow={() =>
+          AccessibilityInfo.announceForAccessibility("Términos y condiciones")
+        }
+      >
+        <View
+          style={[
+            styles.modalBackdrop,
+            {
+              paddingTop: insets.top + Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
+            },
+          ]}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => setTermsVisible(false)}
+        >
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Card style={styles.modalCard}>
+              <Text style={styles.modalTitle} accessibilityRole="header">
+                Términos y condiciones
+              </Text>
+              <Text style={styles.modalBody}>
+                Alivia es una herramienta de apoyo para el control de
+                vencimientos. No reemplaza el criterio profesional del personal
+                de farmacia.
+              </Text>
+              <Text style={styles.modalBody}>
+                Los avisos son orientativos y se basan en las fechas
+                registradas. Verificá siempre el envase antes de vender o
+                descartar un producto.
+              </Text>
+              <Button
+                label="Entendido"
+                onPress={() => setTermsVisible(false)}
+              />
+            </Card>
+          </ScrollView>
         </View>
-        <Switch value={notify60} onValueChange={setNotify60} trackColor={{ true: Colors.primary }} />
-      </View>
-
-      {/* Regla 30 días */}
-      <View style={styles.ruleCard}>
-        <View style={styles.ruleInfo}>
-          <Text style={styles.ruleTitle}>Notificar 30 días antes (Atención)</Text>
-          <Text style={styles.ruleDesc}>Prioriza este producto al frente del mostrador para venta oportuna.</Text>
-        </View>
-        <Switch value={notify30} onValueChange={setNotify30} trackColor={{ true: Colors.primary }} />
-      </View>
-
-      {/* Regla 15 días */}
-      <View style={styles.ruleCard}>
-        <View style={styles.ruleInfo}>
-          <Text style={styles.ruleTitle}>Notificar 15 días antes (Crítico)</Text>
-          <Text style={styles.ruleDesc}>Alerta máxima para retirar o liquidar medicamentos de urgencia.</Text>
-        </View>
-        <Switch value={notify15} onValueChange={setNotify15} trackColor={{ true: Colors.primary }} />
-      </View>
-
-      {/* Toast de confirmación de guardado */}
-      <View style={styles.toast}>
-        <CheckCircle2 size={18} color="#FFFFFF" />
-        <Text style={styles.toastText}>Preferencias de avisos actualizadas automáticamente</Text>
-      </View>
-
-      <Text style={styles.versionText}>Alivia v1.2 · Cochabamba, Bolivia.</Text>
-    </ScrollView>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.canvas },
-  content: { padding: Spacing.lg },
-  backBtn: { width: 44, height: 44, justifyContent: 'center', marginBottom: Spacing.sm },
-  title: { fontSize: Typography.scale.h1, fontFamily: Typography.fontFamilyBold, color: Colors.text },
-  subtitle: { fontSize: Typography.scale.body, color: Colors.textSecondary, marginTop: 2 },
-  desc: { fontSize: Typography.scale.metadata, color: Colors.textSecondary, marginVertical: Spacing.md, lineHeight: 18 },
-  ruleCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.md,
+  root: {
+    flex: 1,
+    backgroundColor: Colors.canvas,
   },
-  ruleInfo: { flex: 1, marginRight: Spacing.md },
-  ruleTitle: { fontSize: Typography.scale.body, fontFamily: Typography.fontFamilyBold, color: Colors.text },
-  ruleDesc: { fontSize: Typography.scale.metadata, color: Colors.textSecondary, marginTop: 4 },
-  toast: {
-    backgroundColor: Colors.success.text,
-    borderRadius: 8,
-    padding: Spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
+  content: {
+    flexGrow: 1,
+    gap: Spacing.lg,
+  },
+  heading: {
+    gap: Spacing.xs,
+  },
+  title: {
+    fontSize: Typography.scale.h1,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  section: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.textMuted,
+  },
+  controlCard: {
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
     gap: Spacing.sm,
-    marginTop: Spacing.lg,
   },
-  toastText: { color: '#FFFFFF', fontSize: 12, flex: 1 },
-  versionText: { textAlign: 'center', color: Colors.textSecondary, fontSize: 12, marginTop: Spacing.xl },
+  controlTitle: {
+    fontSize: Typography.scale.h2,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.text,
+  },
+  description: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+  },
+  ruleCard: {
+    minHeight: 75,
+    borderRadius: Radius.xl,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  ruleInfo: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  ruleTitle: {
+    fontSize: Typography.scale.button,
+    fontFamily: Typography.fontFamilySemiBold,
+  },
+  footer: {
+    marginTop: 0,
+    alignItems: "center",
+  },
+  version: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.text,
+    textAlign: "center",
+  },
+  termsButton: {
+    minHeight: Spacing.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: Spacing.sm,
+  },
+  termsLink: {
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.textMuted,
+    textAlign: "center",
+  },
+  toast: {
+    marginTop: -Spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.success.bg,
+  },
+  toastText: {
+    flex: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.success.text,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: Colors.scrim,
+    paddingHorizontal: Spacing.gutter,
+    justifyContent: "center",
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  modalContent: {
+    paddingVertical: Spacing.sm,
+  },
+  modalCard: {
+    borderRadius: Radius.xl,
+    padding: Spacing.xxl,
+    gap: Spacing.lg,
+    ...Shadows.modal,
+  },
+  modalTitle: {
+    fontSize: Typography.scale.modalTitle,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  modalBody: {
+    fontSize: Typography.scale.body,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.text,
+  },
 });
