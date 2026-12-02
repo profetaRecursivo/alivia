@@ -26,7 +26,17 @@ export function ScreenHeader({ title, subtitle, back = false, onBack, right }: P
         {back ? (
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={onBack ?? (() => router.back())}
+            onPress={() => {
+              if (onBack) {
+                onBack();
+                return;
+              }
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
+            }}
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="Volver"
