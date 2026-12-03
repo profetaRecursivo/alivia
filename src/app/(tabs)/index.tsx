@@ -25,22 +25,22 @@ export default function DashboardScreen() {
       description: "Retirar del estante hoy",
       color: Colors.critical.strong,
       background: Colors.critical.cardBg,
-      route: "/por-vencer?tab=15",
+      route: "/vencidos",
     },
     {
       label: "Próximos a vencer",
-      tag: "REVISAR VENCIMIENTOS",
-      value: metrics.near,
+      tag: "CRÍTICOS ≤ 15 DÍAS",
+      value: metrics.critical,
       description: "Ofrecer primero al cliente (FEFO)",
       color: Colors.attention.text,
       background: Colors.attention.cardBg,
-      route: "/por-vencer?tab=30",
+      route: "/por-vencer?tab=15",
     },
     {
       label: "Medicamentos registrados",
       tag: "STOCK VIGILADO",
       value: metrics.total,
-      description: "En control continuo",
+      description: "Lotes con existencias en control",
       color: Colors.textMuted,
       background: Colors.field,
       route: "/stock",
@@ -157,21 +157,6 @@ export default function DashboardScreen() {
               </Card>
             </Pressable>
           ))}
-
-          <Button
-            label="Ver alertas"
-            iconPosition="right"
-            fullWidth
-            style={styles.alertButton}
-            icon={
-              <ArrowRight
-                size={Typography.scale.brand}
-                color={Colors.white}
-                style={{ transform: [{ translateY: 2 }] }}
-              />
-            }
-            onPress={() => router.push("/por-vencer")}
-          />
         </>
       )}
 
@@ -189,7 +174,7 @@ export default function DashboardScreen() {
         />
 
         <Text style={styles.historyText}>
-          Ver historial completo de productos retirados
+          Ver historial de movimientos
         </Text>
       </Pressable>
     </Screen>
