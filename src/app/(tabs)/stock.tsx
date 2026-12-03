@@ -130,7 +130,7 @@ function LotCard({ lot }: LotCardProps) {
   return (
     <TouchableOpacity
       activeOpacity={0.85}
-      onPress={() => router.push(`/detalle/${lot.id}`)}
+      onPress={() => router.push(`/detalle/${lot.id}?origin=stock`)}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
     >
