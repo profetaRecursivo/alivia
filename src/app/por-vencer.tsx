@@ -22,7 +22,8 @@ import {
 } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { bandForDays, toneForDays, type Lot } from '@/lib/demo-data';
+import { countAvailableByBand, filterAvailableExpiringLots } from '@/lib/domain';
+import { toneForDays, type Lot } from '@/lib/demo-data';
 import { daysLabel, formatQty } from '@/lib/format';
 import { undoLast, useHydrated, useLots } from '@/lib/repository';
 import { useUndoSnackbar } from '@/hooks/use-undo-snackbar';
@@ -127,6 +128,12 @@ export default function PorVencerScreen() {
   const lots = useLots();
   const hydrated = useHydrated();
   const [activeTab, setActiveTab] = useState<Tab>(() => normalizeTab(tabParam));
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
+
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
+    setActiveTab(normalizeTab(tabParam));
+  }
   const [tabsWidth, setTabsWidth] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [indicatorX] = useState(() => new Animated.Value(0));
@@ -201,17 +208,10 @@ export default function PorVencerScreen() {
     ]).start();
   }, [activeTab, listOffsetY, listOpacity, reduceMotion]);
 
-  const counts = useMemo(() => {
-    const result: Record<Tab, number> = { '15': 0, '30': 0, '60': 0 };
-    for (const lot of lots) {
-      const band = bandForDays(lot.daysToExpire);
-      if (band && band !== 'expired') result[band] += 1;
-    }
-    return result;
-  }, [lots]);
+  const counts = useMemo(() => countAvailableByBand(lots), [lots]);
 
   const items = useMemo(
-    () => lots.filter((lot) => bandForDays(lot.daysToExpire) === activeTab),
+    () => filterAvailableExpiringLots(lots, activeTab),
     [lots, activeTab]
   );
 
@@ -226,7 +226,7 @@ export default function PorVencerScreen() {
     >
       <History size={16} color={Colors.primaryContainerText} />
       <Text style={styles.historyText} numberOfLines={1}>
-        Ver historial completo de productos retirados
+        Ver historial de movimientos
       </Text>
     </Pressable>
   );
@@ -318,7 +318,7 @@ export default function PorVencerScreen() {
                 stock={item.stock}
                 unit={item.unit}
                 days={item.daysToExpire}
-                onOpen={() => router.push(`/detalle/${item.id}`)}
+                onOpen={() => router.push(`/detalle/${item.id}?origin=vencer`)}
                 onSell={() => router.push(`/venta/${item.id}`)}
                 onDiscard={() => router.push(`/descartar/${item.id}`)}
               />

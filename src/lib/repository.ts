@@ -11,6 +11,12 @@ import {
   reasonLabel,
 } from './demo-data';
 import { daysUntil, normalizeSearch } from './format';
+import {
+  computeMetrics,
+  filterAvailableExpiredLots,
+  filterAvailableExpiringLots,
+} from './domain';
+import { syncExpirationNotifications } from './notifications';
 import { notifyLocalChange, startSyncWatcher } from './sync';
 
 /**
@@ -134,28 +140,19 @@ export function useHydrated(): boolean {
 
 export function useMetrics() {
   const lots = useLots();
-  return useMemo(() => {
-    const expired = lots.filter((lot) => lot.daysToExpire < 0).length;
-    const near = lots.filter((lot) => lot.daysToExpire >= 0 && lot.daysToExpire <= 60).length;
-    const critical = lots.filter((lot) => lot.daysToExpire >= 0 && lot.daysToExpire <= 15).length;
-    const attention = lots.filter((lot) => lot.daysToExpire > 15 && lot.daysToExpire <= 30).length;
-    const regular = lots.filter((lot) => lot.daysToExpire > 60).length;
-    return {
-      expired,
-      near,
-      critical,
-      attention,
-      regular,
-      total: APP.totalProducts,
-      lots: lots.length,
-    };
-  }, [lots]);
+  return useMemo(() => computeMetrics(lots), [lots]);
 }
 
-/** Lotes próximos a vencer (0..60) ordenados FEFO. */
+/** Lotes vencidos con existencias disponibles (stock > 0). */
+export function useExpiredLots(): Lot[] {
+  const lots = useLots();
+  return useMemo(() => filterAvailableExpiredLots(lots), [lots]);
+}
+
+/** Lotes próximos a vencer (0..60) con existencias disponibles, ordenados FEFO. */
 export function useExpiringLots(): Lot[] {
   const lots = useLots();
-  return useMemo(() => lots.filter((lot) => lot.daysToExpire >= 0 && lot.daysToExpire <= 60), [lots]);
+  return useMemo(() => filterAvailableExpiringLots(lots), [lots]);
 }
 
 /** Búsqueda por nombre, lote, laboratorio y descripción (sin acentos). */
@@ -249,6 +246,7 @@ export async function sellBatch(id: string, quantity: number): Promise<void> {
     );
   });
   notifyLocalChange();
+  void syncExpirationNotifications(state.lots);
 }
 
 export async function discardBatch(
@@ -326,6 +324,7 @@ export async function discardBatch(
     );
   });
   notifyLocalChange();
+  void syncExpirationNotifications(state.lots);
 }
 
 /** Revierte la última venta/descarte si pasaron ≤ 5 s. */
@@ -345,6 +344,7 @@ export function undoLast(): boolean {
   emit({ lots, movements });
 
   void persistUndo(entry).finally(() => notifyLocalChange());
+  void syncExpirationNotifications(state.lots);
   return true;
 }
 
@@ -447,6 +447,7 @@ async function hydrate(): Promise<void> {
   const db = await database();
   if (!db) {
     emit({ hydrated: true });
+    void syncExpirationNotifications(state.lots, { notifyOnStartup: true });
     return;
   }
 
@@ -507,6 +508,7 @@ async function hydrate(): Promise<void> {
     } else {
       emit({ hydrated: true });
     }
+    void syncExpirationNotifications(state.lots, { notifyOnStartup: true });
   } catch {
     emit({ hydrated: true });
   }

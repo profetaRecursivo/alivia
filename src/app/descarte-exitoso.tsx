@@ -51,7 +51,12 @@ export default function DescarteExitosoScreen() {
   const qty = positiveInt(params.qty ?? params.cantidad);
   const total = positiveNumber(params.total);
   const remaining = positiveInt(params.remaining);
-  const target = params.origin === 'stock' ? '/stock' : '/por-vencer';
+  const target =
+    params.origin === 'stock'
+      ? '/stock'
+      : params.origin === 'vencidos'
+        ? '/vencidos'
+        : '/por-vencer';
 
   const finish = () => {
     router.dismissTo(target);

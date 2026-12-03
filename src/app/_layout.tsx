@@ -13,10 +13,12 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
+import { configureNotificationHandler } from '@/lib/notifications';
 import { initLocalDb } from '@/lib/sqlite';
 // Arranca hidratación, outbox y watcher de sync aunque la pantalla aún no use hooks.
 import '@/lib/repository';
 
+configureNotificationHandler();
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
@@ -49,7 +51,7 @@ export default function RootLayout() {
   const root = segments[0];
   const showGlobalTabs =
     root === 'por-vencer' ||
-    root === 'historial' ||
+    root === 'vencidos' ||
     root === 'detalle' ||
     root === 'configuracion';
 
@@ -62,6 +64,13 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen
               name="por-vencer"
+              options={{
+                headerShown: false,
+                presentation: 'card',
+              }}
+            />
+            <Stack.Screen
+              name="vencidos"
               options={{
                 headerShown: false,
                 presentation: 'card',
