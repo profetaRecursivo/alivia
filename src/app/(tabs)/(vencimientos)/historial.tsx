@@ -354,7 +354,16 @@ function MovementCard({ movement }: { movement: Movement }) {
   const accessibilityLabel = labelParts.join(', ');
 
   const openDetail = () => {
-    if (canOpen) router.push(`/detalle/${movement.batchId}`);
+    if (!canOpen) return;
+    router.push({
+      pathname: '/detalle/[id]',
+      params: {
+        id: movement.batchId,
+        // El detalle hereda el contexto de Historial: solo consulta.
+        readOnly: '1',
+        movementId: movement.id,
+      },
+    });
   };
 
   return (
@@ -365,7 +374,7 @@ function MovementCard({ movement }: { movement: Movement }) {
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={
         canOpen
-          ? 'Doble toque para ver el detalle del lote'
+          ? 'Doble toque para consultar el detalle del registro en modo solo lectura'
           : 'El lote ya no está disponible'
       }
       accessibilityState={{ disabled: !canOpen }}
