@@ -15,7 +15,10 @@ type Props = {
   right?: React.ReactNode;
   /** Compatibilidad: este layout ya centra la marca siempre. */
   centerBrand?: boolean;
-  /** Convierte la marca en un botón (p. ej. para volver al inicio). */
+  /**
+   * Acción de la marca. Por defecto navega al Dashboard para que el logo
+   * funcione como acceso directo desde cualquier pantalla.
+   */
   onBrandPress?: () => void;
 };
 
@@ -58,20 +61,16 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
     </>
   );
 
-  const brand = onBrandPress ? (
+  const brand = (
     <Pressable
       style={styles.brand}
-      onPress={onBrandPress}
+      onPress={onBrandPress ?? (() => router.navigate('/'))}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
+      accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al Dashboard`}
     >
       {brandContent}
     </Pressable>
-  ) : (
-    <View style={styles.brand} accessibilityRole="header">
-      {brandContent}
-    </View>
   );
 
   return (
