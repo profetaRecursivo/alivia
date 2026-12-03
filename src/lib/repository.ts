@@ -128,6 +128,20 @@ export function useMovements(): Movement[] {
   return useSyncExternalStore(subscribe, () => state.movements, () => state.movements);
 }
 
+/** Resuelve un movimiento histórico por id para el detalle de solo lectura. */
+export function useMovement(id: string | undefined): Movement | undefined {
+  return useSyncExternalStore(
+    subscribe,
+    () => resolveMovement(id),
+    () => resolveMovement(id)
+  );
+}
+
+function resolveMovement(id: string | undefined): Movement | undefined {
+  if (!id) return undefined;
+  return state.movements.find((movement) => movement.id === id);
+}
+
 export function useHydrated(): boolean {
   return useSyncExternalStore(subscribe, () => state.hydrated, () => state.hydrated);
 }
