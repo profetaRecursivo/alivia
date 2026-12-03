@@ -153,7 +153,12 @@ export default function DescartarScreen() {
           total: total.toFixed(2),
           remaining: String(remaining),
           reason: reasonLabel(reason),
-          origin: origin === 'stock' ? 'stock' : 'vencer',
+          origin:
+            origin === 'stock'
+              ? 'stock'
+              : origin === 'vencidos'
+                ? 'vencidos'
+                : 'vencer',
           // Compatibilidad con la pantalla actual mientras Int 6 la reescribe.
           nombre: lot.name,
           cantidad: String(qty),

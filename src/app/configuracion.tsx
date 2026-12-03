@@ -24,7 +24,10 @@ import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
 import { SyncBanner } from "@/components/SyncBanner";
 import { APP } from "@/lib/demo-data";
+import type { ExpiryBand } from "@/lib/domain";
+import { syncExpirationNotifications } from "@/lib/notifications";
 import { getPreference, setPreference } from "@/lib/preferences";
+import { useLots } from "@/lib/repository";
 import { useRouter } from "expo-router";
 
 const rules = [
@@ -59,6 +62,7 @@ const savedMessage = "Preferencias de avisos actualizadas automáticamente";
 export default function ConfiguracionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const lots = useLots();
   const [preferences, setPreferences] = useState<Preferences>({
     notify60: true,
     notify30: true,
@@ -95,11 +99,20 @@ export default function ConfiguracionScreen() {
     };
   }, []);
 
-  function togglePreference(key: PreferenceKey) {
+  async function togglePreference(key: PreferenceKey) {
     const value = !preferences[key];
 
     setPreferences((previous) => ({ ...previous, [key]: value }));
-    void setPreference(key, value);
+    await setPreference(key, value);
+
+    const bandMap: Record<PreferenceKey, ExpiryBand> = {
+      notify15: "15",
+      notify30: "30",
+      notify60: "60",
+    };
+    void syncExpirationNotifications(lots, {
+      notifyBandNow: value ? bandMap[key] : undefined,
+    });
 
     if (timer.current !== null) {
       clearTimeout(timer.current);
