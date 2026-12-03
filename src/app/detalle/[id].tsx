@@ -1,20 +1,20 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  Boxes,
-  CalendarX,
+  Check,
   CircleAlert,
   PackageX,
   Tag,
+  Trash2,
   X,
 } from 'lucide-react-native';
-import { AppHeader, Badge, Card, EmptyState, Screen } from '@/components/ui';
+import { AppHeader, Badge, Button, Card, EmptyState, Screen } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { daysLabel, formatLongDate, formatQty } from '@/lib/format';
 import { toneForDays, type Lot } from '@/lib/demo-data';
+import { isLotAvailable, isLotExpired } from '@/lib/domain';
 import { useLot } from '@/lib/repository';
 
 type ExpiryTone = ReturnType<typeof toneForDays>;
@@ -62,8 +62,10 @@ const BANNER_TONES: Record<
  */
 export default function DetalleProductoScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, origin } = useLocalSearchParams<{ id?: string; origin?: string }>();
   const lot = useLot(id);
+  const safeOrigin =
+    origin === 'stock' ? 'stock' : origin === 'vencidos' ? 'vencidos' : 'vencer';
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -91,7 +93,11 @@ export default function DetalleProductoScreen() {
         contentContainerStyle={lot ? styles.content : undefined}
       >
         {lot ? (
-          <DetailContent lot={lot} />
+          <DetailContent
+            lot={lot}
+            onSell={() => router.push(`/venta/${lot.id}?origin=${safeOrigin}`)}
+            onDiscard={() => router.push(`/descartar/${lot.id}?origin=${safeOrigin}`)}
+          />
         ) : (
           <View style={styles.emptyWrap}>
             <EmptyState
@@ -104,47 +110,82 @@ export default function DetalleProductoScreen() {
           </View>
         )}
       </Screen>
-
-      <LocalTabBar />
     </View>
   );
 }
 
-function DetailContent({ lot }: { lot: Lot }) {
-  const expired = lot.daysToExpire < 0;
-  const noStock = lot.stock === 0;
-
-  if (expired) {
-    return (
-      <>
-        <ExpiredBanner />
-        <TitleRow />
-        <CaducadoCard lot={lot} />
-        <MedicationCard lot={lot} expired noStock={noStock} />
-        <SaleStatusRow />
-      </>
-    );
-  }
+function DetailContent({
+  lot,
+  onSell,
+  onDiscard,
+}: {
+  lot: Lot;
+  onSell: () => void;
+  onDiscard: () => void;
+}) {
+  const expired = isLotExpired(lot);
+  const noStock = !isLotAvailable(lot);
 
   if (noStock) {
     return (
       <>
         <NoStockBanner />
-        <TitleRow />
-        <ExpiryBanner lot={lot} />
-        <MedicationCard lot={lot} expired={false} noStock />
-        <SaleStatusRow />
+        <TitleRow showPriority={false} />
+        {expired ? <CaducadoCard lot={lot} /> : <NeutralExpiryCard lot={lot} />}
+        <MedicationCard lot={lot} expired={expired} noStock />
+        <SaleStatusRow expired={expired} noStock />
+      </>
+    );
+  }
+
+  if (expired) {
+    return (
+      <>
+        <ExpiredBanner />
+        <TitleRow showPriority={false} />
+        <CaducadoCard lot={lot} />
+        <MedicationCard lot={lot} expired noStock={false} />
+        <SaleStatusRow expired noStock={false} />
+        <PressableDiscardButton onPress={onDiscard} />
       </>
     );
   }
 
   return (
     <>
-      <TitleRow />
+      <TitleRow showPriority={lot.daysToExpire <= 15} />
       <ExpiryBanner lot={lot} />
       <MedicationCard lot={lot} expired={false} noStock={false} />
-      <SaleStatusRow />
+      <SaleStatusRow expired={false} noStock={false} />
+      <View style={styles.actionsRow}>
+        <Button
+          label="Vender"
+          onPress={onSell}
+          variant="primary"
+          icon={<Check size={16} color={Colors.white} />}
+          style={styles.actionFlex}
+        />
+        <Button
+          label="Descartar"
+          onPress={onDiscard}
+          variant="secondary"
+          icon={<X size={16} color={Colors.textSecondary} />}
+          style={styles.actionFlex}
+        />
+      </View>
     </>
+  );
+}
+
+function PressableDiscardButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Button
+      label="Retirar y descartar"
+      onPress={onPress}
+      variant="primary"
+      icon={<Trash2 size={16} color={Colors.white} />}
+      style={styles.expiredDiscardBtn}
+    />
   );
 }
 
@@ -214,7 +255,17 @@ function NoStockBanner() {
   );
 }
 
-function TitleRow() {
+function NeutralExpiryCard({ lot }: { lot: Lot }) {
+  const date = formatLongDate(localDate(lot.expiryDate));
+  return (
+    <Card style={styles.neutralExpiryCard}>
+      <Text style={styles.sectionLabel}>VENCIMIENTO REGISTRADO</Text>
+      <Text style={styles.bannerDate}>Fecha de vencimiento del lote: {date}</Text>
+    </Card>
+  );
+}
+
+function TitleRow({ showPriority }: { showPriority: boolean }) {
   return (
     <View style={styles.titleRow}>
       <View style={styles.titleBlock}>
@@ -223,7 +274,7 @@ function TitleRow() {
         </Text>
         <Text style={styles.subtitle}>Ficha de decisión rápida</Text>
       </View>
-      <Badge label="Prioridad 1" tone="info" />
+      {showPriority ? <Badge label="Prioridad 1" tone="info" /> : null}
     </View>
   );
 }
@@ -313,9 +364,15 @@ function ActionBlock({
 }) {
   return (
     <View style={styles.actionBlock}>
-      <Text style={styles.actionLabel}>ACCIÓN SUGERIDA</Text>
+      <Text style={styles.actionLabel}>
+        {noStock ? 'ESTADO DEL LOTE' : 'ACCIÓN SUGERIDA'}
+      </Text>
 
-      {expired ? (
+      {noStock ? (
+        <Text style={styles.actionBodyMuted}>
+          Sin unidades disponibles. Este lote ya fue vendido o retirado del estante.
+        </Text>
+      ) : expired ? (
         <>
           <View style={styles.actionExpiredRow}>
             <X size={14} color={Colors.critical.strong} />
@@ -325,15 +382,6 @@ function ActionBlock({
           </View>
           <Text style={styles.actionBodyBold}>
             Retirar del estante y descartar el lote.
-          </Text>
-        </>
-      ) : noStock ? (
-        <>
-          <Text style={styles.actionBodyMuted}>
-            Vender primero este lote (FEFO) o
-          </Text>
-          <Text style={styles.actionBodyBold}>
-            retirar del estante antes del vencimiento.
           </Text>
         </>
       ) : (
@@ -346,61 +394,32 @@ function ActionBlock({
   );
 }
 
-function SaleStatusRow() {
+function SaleStatusRow({
+  expired,
+  noStock,
+}: {
+  expired: boolean;
+  noStock: boolean;
+}) {
+  const status = noStock
+    ? { label: 'Sin existencias', tone: 'neutral' as const }
+    : expired
+      ? { label: 'Bloqueado para venta', tone: 'critical' as const }
+      : { label: 'Pendiente de salida', tone: 'attention' as const };
+
   return (
     <View
       style={styles.saleStatusRow}
       accessible
-      accessibilityLabel="Estado de venta: Pendiente de salida."
+      accessibilityLabel={`Estado de venta: ${status.label}.`}
     >
       <View style={styles.saleStatusLeft}>
         <Tag size={17} color={Colors.textMuted} />
         <Text style={styles.saleStatusLabel}>Estado de venta:</Text>
       </View>
       <View style={styles.saleStatusBadge}>
-        <Badge label="Pendiente de salida" tone="attention" />
+        <Badge label={status.label} tone={status.tone} />
       </View>
-    </View>
-  );
-}
-
-function LocalTabBar() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View
-      style={[
-        styles.tabBar,
-        { height: 60 + insets.bottom, paddingBottom: insets.bottom },
-      ]}
-    >
-      <Pressable
-        style={styles.tabItem}
-        onPress={() => router.navigate('/')}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: true }}
-        accessibilityLabel="Vencimientos"
-      >
-        <View style={styles.tabIndicator} />
-        <CalendarX size={24} color={Colors.primary} />
-        <Text style={[styles.tabLabel, { color: Colors.primary }]}>
-          Vencimientos
-        </Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.tabItem}
-        onPress={() => router.navigate('/stock')}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: false }}
-        accessibilityLabel="Stock"
-      >
-        <Boxes size={24} color={Colors.textTertiary} />
-        <Text style={[styles.tabLabel, { color: Colors.textTertiary }]}>
-          Stock
-        </Text>
-      </Pressable>
     </View>
   );
 }
@@ -505,6 +524,12 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
 
+  neutralExpiryCard: {
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.half,
+    backgroundColor: Colors.surfaceMuted,
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -699,40 +724,16 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamilyRegular,
     color: Colors.textMuted,
   },
-
-  tabBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+  actionsRow: {
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    zIndex: 1,
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
-  tabItem: {
+  actionFlex: {
     flex: 1,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.one,
-    gap: Spacing.one,
   },
-  tabIndicator: {
-    position: 'absolute',
-    top: 0,
-    left: '50%',
-    marginLeft: -24,
-    width: 48,
-    height: 4,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.primary,
-  },
-  tabLabel: {
-    fontSize: Typography.scale.metadata,
-    fontFamily: Typography.fontFamilyBold,
-    lineHeight: 15,
+  expiredDiscardBtn: {
+    backgroundColor: Colors.critical.strong,
+    marginTop: Spacing.xs,
   },
 });
