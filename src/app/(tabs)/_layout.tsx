@@ -6,7 +6,8 @@ import { Colors, Typography } from '@/constants/theme';
 /**
  * Navegación oficial de Alivia (Figma + Ley de Jakob):
  * SOLO 2 pestañas → Vencimientos y Stock.
- * Historial, Por Vencer, Detalle, Venta y Descarte son pantallas apiladas.
+ * Cada pestaña tiene su propia pila: Historial, Por Vencer y Detalle viven en
+ * la pila de Vencimientos; el Detalle abierto desde Stock vive en la de Stock.
  */
 export default function TabLayout() {
   const theme = Colors.light;
@@ -32,14 +33,14 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="(vencimientos)"
         options={{
           title: 'Vencimientos',
           tabBarIcon: ({ color, size }) => <AlertTriangle size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="stock"
+        name="(stock)"
         options={{
           title: 'Stock',
           tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
