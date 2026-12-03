@@ -1,10 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  Boxes,
-  CalendarX,
   CircleAlert,
   PackageX,
   Tag,
@@ -78,17 +75,13 @@ export default function DetalleProductoScreen() {
       <Screen
         header={
           <>
-            <AppHeader
-              back
-              onBack={goBack}
-              centerBrand
-              onBrandPress={() => router.navigate('/')}
-            />
+            <AppHeader back onBack={goBack} />
             <SyncBanner />
           </>
         }
         scroll={Boolean(lot)}
         contentContainerStyle={lot ? styles.content : undefined}
+        bottomInset={false}
       >
         {lot ? (
           <DetailContent lot={lot} />
@@ -104,8 +97,6 @@ export default function DetalleProductoScreen() {
           </View>
         )}
       </Screen>
-
-      <LocalTabBar />
     </View>
   );
 }
@@ -360,47 +351,6 @@ function SaleStatusRow() {
       <View style={styles.saleStatusBadge}>
         <Badge label="Pendiente de salida" tone="attention" />
       </View>
-    </View>
-  );
-}
-
-function LocalTabBar() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View
-      style={[
-        styles.tabBar,
-        { height: 60 + insets.bottom, paddingBottom: insets.bottom },
-      ]}
-    >
-      <Pressable
-        style={styles.tabItem}
-        onPress={() => router.navigate('/')}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: true }}
-        accessibilityLabel="Vencimientos"
-      >
-        <View style={styles.tabIndicator} />
-        <CalendarX size={24} color={Colors.primary} />
-        <Text style={[styles.tabLabel, { color: Colors.primary }]}>
-          Vencimientos
-        </Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.tabItem}
-        onPress={() => router.navigate('/stock')}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: false }}
-        accessibilityLabel="Stock"
-      >
-        <Boxes size={24} color={Colors.textTertiary} />
-        <Text style={[styles.tabLabel, { color: Colors.textTertiary }]}>
-          Stock
-        </Text>
-      </Pressable>
     </View>
   );
 }
@@ -700,39 +650,4 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
   },
 
-  tabBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    zIndex: 1,
-  },
-  tabItem: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.one,
-    gap: Spacing.one,
-  },
-  tabIndicator: {
-    position: 'absolute',
-    top: 0,
-    left: '50%',
-    marginLeft: -24,
-    width: 48,
-    height: 4,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.primary,
-  },
-  tabLabel: {
-    fontSize: Typography.scale.metadata,
-    fontFamily: Typography.fontFamilyBold,
-    lineHeight: 15,
-  },
 });

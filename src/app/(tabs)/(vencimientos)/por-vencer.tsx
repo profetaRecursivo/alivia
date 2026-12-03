@@ -240,6 +240,7 @@ export default function PorVencerScreen() {
         </>
       }
       scroll={false}
+      bottomInset={false}
     >
       <ScreenHeader
         title="Por Vencer"
