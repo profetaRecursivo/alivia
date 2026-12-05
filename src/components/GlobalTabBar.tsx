@@ -21,7 +21,7 @@ type Props = {
  * Vencimientos | Stock (Por Vencer, Historial, Detalle, Configuración).
  * En las pestañas nativas no se monta: ahí la dibuja el Tabs de Expo Router.
  */
-export function GlobalTabBar({ active = 'vencimientos' }: Props) {
+export function GlobalTabBar({ active }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
