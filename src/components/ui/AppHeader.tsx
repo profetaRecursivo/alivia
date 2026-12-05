@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, Settings } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
@@ -25,7 +25,21 @@ type Props = {
  */
 export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
+
+  const handleBrandPress = () => {
+    if (onBrandPress) {
+      onBrandPress();
+      return;
+    }
+    if (pathname === "/") return;
+    if (router.canDismiss()) {
+      router.dismissTo("/");
+    } else {
+      router.navigate("/");
+    }
+  };
 
   const brandContent = (
     <>
@@ -57,20 +71,16 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
     </>
   );
 
-  const brand = onBrandPress ? (
+  const brand = (
     <Pressable
       style={styles.brand}
-      onPress={onBrandPress}
+      onPress={handleBrandPress}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
     >
       {brandContent}
     </Pressable>
-  ) : (
-    <View style={styles.brand} accessibilityRole="header">
-      {brandContent}
-    </View>
   );
 
   return (
