@@ -90,6 +90,7 @@ type ActiveChip = {
 };
 
 export default function HistorialScreen() {
+  const router = useRouter();
   const movements = useMovements();
   const hydrated = useHydrated();
   const [search, setSearch] = useState('');
@@ -97,6 +98,14 @@ export default function HistorialScreen() {
     createEmptyFilters()
   );
   const [filterVisible, setFilterVisible] = useState(false);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
 
   const filteredMovements = useMemo(
     () => filterMovements(movements, filters, search),
@@ -290,7 +299,7 @@ export default function HistorialScreen() {
     <Screen
       header={
         <>
-          <AppHeader back />
+          <AppHeader back onBack={handleBack} />
           <SyncBanner />
         </>
       }
