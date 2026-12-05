@@ -6,6 +6,7 @@ type Props = {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  disabled?: boolean;
   /** Borde rojo cuando el grupo de chips está en error. */
   error?: boolean;
   /** Rol semántico: botón suelto, radio de un grupo o checkbox. */
@@ -18,29 +19,40 @@ export function Chip({
   label,
   selected = false,
   onPress,
+  disabled = false,
   error = false,
   role = 'button',
   style,
 }: Props) {
   const state =
     role === 'radio' || role === 'checkbox'
-      ? { checked: selected }
-      : { selected };
+      ? { checked: selected, disabled }
+      : { selected, disabled };
 
   return (
     <TouchableOpacity
       activeOpacity={0.85}
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
       accessibilityRole={role}
       accessibilityState={state}
       style={[
         styles.chip,
         selected && styles.chipSelected,
+        disabled && !selected && styles.chipDisabled,
+        disabled && selected && styles.chipSelectedLocked,
         error && styles.chipError,
         style,
       ]}
     >
-      <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
+      <Text
+        style={[
+          styles.label,
+          selected && styles.labelSelected,
+          disabled && !selected && styles.labelDisabled,
+        ]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </TouchableOpacity>
@@ -62,6 +74,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryContainer,
     borderColor: Colors.primary,
   },
+  chipDisabled: {
+    backgroundColor: Colors.field,
+    borderColor: Colors.border,
+    opacity: 0.6,
+  },
+  chipSelectedLocked: {
+    opacity: 0.9,
+  },
   chipError: { borderColor: Colors.critical.border },
   label: {
     fontSize: Typography.scale.button,
@@ -71,5 +91,8 @@ const styles = StyleSheet.create({
   labelSelected: {
     color: Colors.primaryContainerText,
     fontFamily: Typography.fontFamilySemiBold,
+  },
+  labelDisabled: {
+    color: Colors.textDisabled,
   },
 });
