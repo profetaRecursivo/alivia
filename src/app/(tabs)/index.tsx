@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowRight, CheckCircle2, History } from "lucide-react-native";
+import { ArrowRight, CheckCircle2, ChevronRight, History } from "lucide-react-native";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -41,7 +41,7 @@ export default function DashboardScreen() {
       tag: "STOCK VIGILADO",
       value: metrics.total,
       description: "Lotes con existencias en control",
-      color: Colors.textMuted,
+      color: Colors.primary,
       background: Colors.field,
       route: "/stock",
     },
@@ -55,165 +55,188 @@ export default function DashboardScreen() {
           <SyncBanner />
         </>
       }
-      contentContainerStyle={styles.content}
+      scroll={false}
+      bottomInset={false}
     >
-      {!hydrated ? (
-        <View
-          style={styles.content}
-          accessible
-          accessibilityLabel="Cargando métricas"
-          accessibilityState={{ busy: true }}
-        >
-          {cards.map((card) => (
-            <Card key={card.label} style={styles.kpi}>
-              <View style={styles.skeleton} />
+      <View style={styles.container}>
+        {!hydrated ? (
+          <View
+            style={styles.cardsGroup}
+            accessible
+            accessibilityLabel="Cargando métricas"
+            accessibilityState={{ busy: true }}
+          >
+            {cards.map((card) => (
+              <Card key={card.label} style={styles.kpi}>
+                <View style={styles.skeleton} />
+              </Card>
+            ))}
+          </View>
+        ) : empty ? (
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              icon={
+                <CheckCircle2 size={Spacing.lg * 2} color={Colors.success.text} />
+              }
+              title="¡Stock al día!"
+              description="No hay medicamentos vencidos ni próximos a vencer en los estantes."
+            />
+
+            <Button
+              label="Consultar stock general"
+              icon={
+                <ArrowRight size={Typography.scale.brand} color={Colors.white} />
+              }
+              onPress={() => router.push("/stock")}
+            />
+
+            <Text style={styles.note}>
+              Ver los {metrics.total} lotes en control regular
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Card style={styles.banner}>
+              <Text style={styles.tag}>MOSTRADOR ACTIVO</Text>
+
+              <Text style={styles.title} accessibilityRole="header">
+                Hola, esto necesita tu atención hoy
+              </Text>
+
+              <Text style={styles.subtitle}>
+                Revisa los medicamentos antes de atender al siguiente cliente.
+              </Text>
             </Card>
-          ))}
-        </View>
-      ) : empty ? (
-        <View style={styles.empty}>
-          <EmptyState
-            icon={
-              <CheckCircle2 size={Spacing.lg * 2} color={Colors.success.text} />
-            }
-            title="¡Stock al día!"
-            description="No hay medicamentos vencidos ni próximos a vencer en los estantes."
-          />
 
-          <Button
-            label="Consultar stock general"
-            icon={
-              <ArrowRight size={Typography.scale.brand} color={Colors.white} />
-            }
-            onPress={() => router.push("/stock")}
-          />
+            <View style={styles.cardsGroup}>
+              {cards.map((card) => (
+                <Pressable
+                  key={card.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
+                  onPress={() => router.push(card.route)}
+                  style={({ pressed }) => [
+                    styles.cardPress,
+                    { opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <Card
+                    style={{
+                      ...styles.kpi,
+                      backgroundColor: card.background,
+                    }}
+                    accent={card.color}
+                  >
+                    <View style={styles.kpiInfo}>
+                      <View style={styles.tagRow}>
+                        <View
+                          accessibilityElementsHidden
+                          importantForAccessibility="no-hide-descendants"
+                        >
+                          <View
+                            style={[
+                              styles.alertIcon,
+                              { backgroundColor: card.color },
+                            ]}
+                          >
+                            <Text style={styles.alertIconText}>!</Text>
+                          </View>
+                        </View>
 
-          <Text style={styles.note}>
-            Ver los {metrics.total} medicamentos en control regular
-          </Text>
-        </View>
-      ) : (
-        <>
-          <Card style={styles.banner}>
-            <Text style={styles.tag}>MOSTRADOR ACTIVO</Text>
-
-            <Text style={styles.title} accessibilityRole="header">
-              Hola, esto necesita tu atención hoy
-            </Text>
-
-            <Text style={styles.description}>
-              Revisa los medicamentos antes de atender al siguiente cliente.
-            </Text>
-          </Card>
-
-          {cards.map((card) => (
-            <Pressable
-              key={card.label}
-              accessibilityRole="button"
-              accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
-              onPress={() => router.push(card.route)}
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.85 : 1,
-              })}
-            >
-              <Card
-                style={{
-                  ...styles.kpi,
-                  backgroundColor: card.background,
-                }}
-                accent={card.color}
-              >
-                <View style={styles.kpiInfo}>
-                  <View style={styles.tagRow}>
-                    <View
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                    >
-                      <View
-                        style={[
-                          styles.alertIcon,
-                          { backgroundColor: card.color },
-                        ]}
-                      >
-                        <Text style={styles.alertIconText}>!</Text>
+                        <Text style={[styles.kpiTag, { color: card.color }]}>
+                          {card.tag}
+                        </Text>
                       </View>
+
+                      <Text style={styles.label}>{card.label}</Text>
+
+                      <Text style={styles.description} numberOfLines={2}>
+                        {card.description}
+                      </Text>
                     </View>
 
-                    <Text style={[styles.kpiTag, { color: card.color }]}>
-                      {card.tag}
-                    </Text>
-                  </View>
+                    <View style={styles.numberBox}>
+                      <Text style={[styles.number, { color: card.color }]}>
+                        {card.value}
+                      </Text>
+                    </View>
+                  </Card>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
 
-                  <Text style={styles.label}>{card.label}</Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/historial")}
+          style={({ pressed }) => [
+            styles.history,
+            { opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <History
+            size={Typography.scale.h2}
+            color={Colors.primaryContainerText}
+          />
 
-                  <Text style={styles.description}>{card.description}</Text>
-                </View>
+          <Text style={styles.historyText}>Ver historial de movimientos</Text>
 
-                <View style={styles.numberBox}>
-                  <Text style={[styles.number, { color: card.color }]}>
-                    {card.value}
-                  </Text>
-                </View>
-              </Card>
-            </Pressable>
-          ))}
-        </>
-      )}
-
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push("/historial")}
-        style={({ pressed }) => [
-          styles.history,
-          { opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <History
-          size={Typography.scale.h2}
-          color={Colors.primaryContainerText}
-        />
-
-        <Text style={styles.historyText}>
-          Ver historial de movimientos
-        </Text>
-      </Pressable>
+          <ChevronRight
+            size={Typography.scale.h2}
+            color={Colors.primaryContainerText}
+          />
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
+  container: {
+    flex: 1,
+    justifyContent: "space-between",
     gap: Spacing.md,
   },
   banner: {
-    minHeight: 143,
-    padding: Spacing.lg,
-    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    gap: Spacing.xs,
   },
   tag: {
     fontSize: Typography.scale.label,
     fontFamily: Typography.fontFamilyBold,
     color: Colors.primary,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   title: {
-    fontSize: Typography.scale.h1,
+    fontSize: Typography.scale.display,
+    lineHeight: 34,
     fontFamily: Typography.fontFamilyBold,
     color: Colors.text,
   },
-  description: {
-    fontSize: Typography.scale.metadata,
+  subtitle: {
+    fontSize: Typography.scale.body,
+    lineHeight: 18,
     fontFamily: Typography.fontFamilyRegular,
     color: Colors.textMuted,
   },
+  cardsGroup: {
+    flex: 1,
+    gap: Spacing.md,
+    justifyContent: "space-between",
+  },
+  cardPress: {
+    flex: 1,
+  },
   kpi: {
-    minHeight: 102,
-    padding: Spacing.md,
+    flex: 1,
+    minHeight: 92,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.md,
-
-    // Elimina la sombra solo de las tarjetas de métricas.
     shadowColor: "transparent",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0,
@@ -227,8 +250,9 @@ const styles = StyleSheet.create({
   },
   kpiTag: {
     flexShrink: 1,
-    fontSize: Typography.scale.metadata,
-    fontFamily: Typography.fontFamilyRegular,
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilyBold,
+    letterSpacing: 0.3,
   },
   kpiInfo: {
     flex: 1,
@@ -239,20 +263,27 @@ const styles = StyleSheet.create({
     fontFamily: Typography.fontFamilyBold,
     color: Colors.text,
   },
+  description: {
+    fontSize: Typography.scale.body,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+  },
   numberBox: {
-    minWidth: 45,
-    minHeight: 45,
-    paddingHorizontal: Spacing.xs,
+    minWidth: 64,
+    minHeight: 60,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
   number: {
-    fontSize: Typography.scale.display,
+    fontSize: 32,
+    lineHeight: 36,
     fontFamily: Typography.fontFamilyBold,
-  },
-  alertButton: {
-    minHeight: 61,
   },
   history: {
     minHeight: Spacing.touchTarget,
@@ -260,18 +291,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: Spacing.sm,
-    padding: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
     borderRadius: Radius.lg,
     backgroundColor: Colors.primaryContainer,
   },
   historyText: {
-    flexShrink: 1,
-    fontSize: Typography.scale.metadata,
-    fontFamily: Typography.fontFamilyMedium,
+    flex: 1,
+    fontSize: Typography.scale.button,
+    fontFamily: Typography.fontFamilySemiBold,
     color: Colors.primaryContainerText,
     textAlign: "center",
   },
-  empty: {
+  emptyWrap: {
+    flex: 1,
+    justifyContent: "center",
     alignItems: "center",
     gap: Spacing.lg,
   },
