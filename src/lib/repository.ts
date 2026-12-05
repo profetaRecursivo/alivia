@@ -15,6 +15,7 @@ import {
   computeMetrics,
   filterAvailableExpiredLots,
   filterAvailableExpiringLots,
+  resolveDiscardReason,
 } from './domain';
 import { syncExpirationNotifications } from './notifications';
 import { notifyLocalChange, startSyncWatcher } from './sync';
@@ -259,12 +260,13 @@ export async function discardBatch(
   if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Cantidad no válida');
   if (quantity > lot.stock) throw new Error('La cantidad supera el stock disponible');
 
+  const effectiveReason = resolveDiscardReason(lot, reason);
   const previousStock = lot.stock;
   const resultingStock = previousStock - quantity;
   const movementId = nextId('mv');
   const discardId = nextId('discard');
   const now = new Date().toISOString();
-  const label = reasonLabel(reason);
+  const label = reasonLabel(effectiveReason);
 
   const movement: Movement = {
     id: movementId,
@@ -300,7 +302,7 @@ export async function discardBatch(
     ]);
     await db.runAsync(
       'INSERT INTO discards (id, pharmacy_id, user_id, batch_id, quantity, reason, notes, discard_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [discardId, null, null, lot.id, quantity, reason, null, now]
+      [discardId, null, null, lot.id, quantity, effectiveReason, null, now]
     );
     await db.runAsync(
       'INSERT INTO inventory_movements (id, batch_id, movement_type, quantity, previous_stock, resulting_stock, reason, movement_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -314,7 +316,7 @@ export async function discardBatch(
         discardId,
         batchId: lot.id,
         quantity,
-        reason,
+        reason: effectiveReason,
         discardDate: now,
         movementId,
         previousStock,

@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CircleAlert, Minus, Plus, RotateCcw, X } from 'lucide-react-native';
+import { CircleAlert, Lock, Minus, Plus, RotateCcw, X } from 'lucide-react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { Badge, Button, Chip, Sheet } from '@/components/ui';
 import { formatQty } from '@/lib/format';
@@ -20,6 +20,7 @@ import {
   toneForDays,
   type DiscardReason,
 } from '@/lib/demo-data';
+import { isLotExpired } from '@/lib/domain';
 import { discardBatch, useLot } from '@/lib/repository';
 
 const DEFAULT_QTY = 5;
@@ -57,13 +58,16 @@ export default function DescartarScreen() {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
+  const expired = Boolean(lot && isLotExpired(lot));
+  const effectiveReason: DiscardReason | null = expired ? 'EXPIRED' : reason;
+
   const max = lot?.stock ?? 0;
   const qty = raw === '' ? 0 : Number(raw);
   const zero = raw === '' || qty === 0;
   const over = qty > max;
   const quantityInvalid = !lot || max <= 0 || zero || !Number.isInteger(qty) || over;
-  const reasonError = !reason && !quantityInvalid;
-  const canConfirm = Boolean(lot) && !quantityInvalid && Boolean(reason);
+  const reasonError = !effectiveReason && !quantityInvalid;
+  const canConfirm = Boolean(lot) && !quantityInvalid && Boolean(effectiveReason);
   const total = qty * (lot?.price ?? 0);
   const remaining = Math.max(max - qty, 0);
   const unit = lot?.unit ?? 'unidades';
@@ -137,11 +141,11 @@ export default function DescartarScreen() {
   };
 
   const discard = async () => {
-    if (!lot || !reason || !canConfirm || saving) return;
+    if (!lot || !effectiveReason || !canConfirm || saving) return;
     setSaving(true);
     setSubmitError(null);
     try {
-      await discardBatch(lot.id, qty, reason);
+      await discardBatch(lot.id, qty, effectiveReason);
       router.replace({
         pathname: '/descarte-exitoso',
         params: {
@@ -152,7 +156,7 @@ export default function DescartarScreen() {
           unit: lot.unit,
           total: total.toFixed(2),
           remaining: String(remaining),
-          reason: reasonLabel(reason),
+          reason: reasonLabel(effectiveReason),
           origin:
             origin === 'stock'
               ? 'stock'
@@ -162,7 +166,7 @@ export default function DescartarScreen() {
           // Compatibilidad con la pantalla actual mientras Int 6 la reescribe.
           nombre: lot.name,
           cantidad: String(qty),
-          motivo: reasonLabel(reason),
+          motivo: reasonLabel(effectiveReason),
         },
       });
     } catch (error) {
@@ -358,9 +362,11 @@ export default function DescartarScreen() {
                 <Chip
                   key={item.value}
                   label={item.label}
-                  selected={reason === item.value}
+                  selected={effectiveReason === item.value}
+                  disabled={expired}
                   role="radio"
                   onPress={() => {
+                    if (expired) return;
                     setReason(item.value);
                     setSubmitError(null);
                     AccessibilityInfo.announceForAccessibility(
@@ -370,6 +376,19 @@ export default function DescartarScreen() {
                 />
               ))}
             </View>
+
+            {expired ? (
+              <View
+                style={styles.lockedReasonBox}
+                accessible
+                accessibilityLabel="Motivo bloqueado automáticamente en Vencido porque el lote ya caducó."
+              >
+                <Lock size={14} color={Colors.primaryContainerText} />
+                <Text style={styles.lockedReasonText}>
+                  Motivo bloqueado automáticamente en Vencido porque el lote ya caducó.
+                </Text>
+              </View>
+            ) : null}
 
             {reasonError ? (
               <View
@@ -586,6 +605,24 @@ const styles = StyleSheet.create({
     fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilyMedium,
     color: Colors.critical.text,
+    lineHeight: 17,
+  },
+  lockedReasonBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.primarySoft,
+    borderWidth: 1,
+    borderColor: Colors.primaryContainer,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  lockedReasonText: {
+    flex: 1,
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyMedium,
+    color: Colors.primaryContainerText,
     lineHeight: 17,
   },
 
