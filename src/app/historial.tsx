@@ -304,7 +304,7 @@ export default function HistorialScreen() {
         </>
       }
       scroll={false}
-      bottomInset={false}
+      bottomInset
     >
       <FlatList
         style={styles.list}

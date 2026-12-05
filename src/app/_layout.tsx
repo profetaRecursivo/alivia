@@ -52,6 +52,7 @@ export default function RootLayout() {
   const showGlobalTabs =
     root === 'por-vencer' ||
     root === 'vencidos' ||
+    root === 'historial' ||
     root === 'detalle' ||
     root === 'configuracion';
 
@@ -132,7 +133,9 @@ export default function RootLayout() {
               }}
             />
           </Stack>
-          {showGlobalTabs ? <GlobalTabBar active="vencimientos" /> : null}
+          {showGlobalTabs ? (
+            <GlobalTabBar active={root === 'historial' ? undefined : 'vencimientos'} />
+          ) : null}
         </View>
       </QueryClientProvider>
     </GestureHandlerRootView>
