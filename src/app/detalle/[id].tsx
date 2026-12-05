@@ -84,7 +84,6 @@ export default function DetalleProductoScreen() {
               back
               onBack={goBack}
               centerBrand
-              onBrandPress={() => router.navigate('/')}
             />
             <SyncBanner />
           </>
