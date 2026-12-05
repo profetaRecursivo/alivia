@@ -1,7 +1,8 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter, type Href } from 'expo-router';
 import { AlertTriangle, Package } from 'lucide-react-native';
 import { Colors, Typography } from '@/constants/theme';
+import { getLastVencimientosRoute } from '@/lib/tab-history';
 
 /**
  * Navegación oficial de Alivia (Figma + Ley de Jakob):
@@ -10,6 +11,7 @@ import { Colors, Typography } from '@/constants/theme';
  */
 export default function TabLayout() {
   const theme = Colors.light;
+  const router = useRouter();
 
   return (
     <Tabs
@@ -33,6 +35,15 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
+        listeners={{
+          tabPress: (e) => {
+            const target = getLastVencimientosRoute();
+            if (target !== '/') {
+              e.preventDefault();
+              router.push(target as Href);
+            }
+          },
+        }}
         options={{
           title: 'Vencimientos',
           tabBarIcon: ({ color, size }) => <AlertTriangle size={size} color={color} />,

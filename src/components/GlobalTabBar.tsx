@@ -21,21 +21,17 @@ type Props = {
  * Vencimientos | Stock (Por Vencer, Historial, Detalle, Configuración).
  * En las pestañas nativas no se monta: ahí la dibuja el Tabs de Expo Router.
  */
-export function GlobalTabBar({ active }: Props) {
+export function GlobalTabBar({ active = 'vencimientos' }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const go = (href: Href) => {
-    if (router.canDismiss()) {
-      router.dismissTo(href);
-    } else {
-      router.replace(href);
-    }
+    router.navigate(href);
   };
 
   return (
     <View
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, Spacing.sm) }]}
+      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
     >
       {TABS.map(({ key, label, href, Icon }) => {
         const selected = active === key;
@@ -43,7 +39,6 @@ export function GlobalTabBar({ active }: Props) {
           <Pressable
             key={key}
             onPress={() => {
-              // Ya estás en esta sección: no tiene sentido volver al Dashboard.
               if (!selected) go(href);
             }}
             accessibilityRole="button"
@@ -51,7 +46,7 @@ export function GlobalTabBar({ active }: Props) {
             accessibilityLabel={selected ? `${label}, sección actual` : label}
             style={styles.item}
           >
-            <Icon size={22} color={selected ? Colors.primary : Colors.textTertiary} />
+            <Icon size={24} color={selected ? Colors.primary : Colors.textTertiary} />
             <Text style={[styles.label, selected && styles.labelActive]}>{label}</Text>
           </Pressable>
         );
@@ -71,7 +66,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingTop: Spacing.sm,
+    paddingTop: 6,
     zIndex: 10,
     elevation: 10,
   },
