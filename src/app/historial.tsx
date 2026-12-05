@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -90,6 +91,8 @@ type ActiveChip = {
 };
 
 export default function HistorialScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const movements = useMovements();
   const hydrated = useHydrated();
   const [search, setSearch] = useState('');
@@ -97,6 +100,14 @@ export default function HistorialScreen() {
     createEmptyFilters()
   );
   const [filterVisible, setFilterVisible] = useState(false);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
 
   const filteredMovements = useMemo(
     () => filterMovements(movements, filters, search),
@@ -290,7 +301,7 @@ export default function HistorialScreen() {
     <Screen
       header={
         <>
-          <AppHeader back />
+          <AppHeader back onBack={handleBack} />
           <SyncBanner />
         </>
       }
@@ -304,7 +315,10 @@ export default function HistorialScreen() {
         renderItem={({ item }) => <MovementCard movement={item} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: Math.max(insets.bottom, 8) + 60 + Spacing.md },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
-import { Stack, useSegments } from 'expo-router';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
 import { configureNotificationHandler } from '@/lib/notifications';
 import { initLocalDb } from '@/lib/sqlite';
+import { setLastVencimientosRoute } from '@/lib/tab-history';
 // Arranca hidratación, outbox y watcher de sync aunque la pantalla aún no use hooks.
 import '@/lib/repository';
 
@@ -25,6 +26,7 @@ const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const segments = useSegments();
+  const pathname = usePathname();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -44,16 +46,23 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
   const root = segments[0];
   const showGlobalTabs =
     root === 'por-vencer' ||
     root === 'vencidos' ||
+    root === 'historial' ||
     root === 'detalle' ||
     root === 'configuracion';
+
+  useEffect(() => {
+    if (pathname === '/' || showGlobalTabs) {
+      setLastVencimientosRoute(pathname);
+    }
+  }, [pathname, showGlobalTabs]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

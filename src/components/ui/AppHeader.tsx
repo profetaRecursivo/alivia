@@ -1,11 +1,12 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, Settings } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { APP } from "@/lib/demo-data";
+import { resetVencimientosRoute } from "@/lib/tab-history";
 
 type Props = {
   /** Muestra la flecha de retroceso (Ley de Jakob). */
@@ -25,7 +26,22 @@ type Props = {
  */
 export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
+
+  const handleBrandPress = () => {
+    resetVencimientosRoute();
+    if (onBrandPress) {
+      onBrandPress();
+      return;
+    }
+    if (pathname === "/") return;
+    if (router.canDismiss()) {
+      router.dismissTo("/");
+    } else {
+      router.navigate("/");
+    }
+  };
 
   const brandContent = (
     <>
@@ -57,20 +73,16 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
     </>
   );
 
-  const brand = onBrandPress ? (
+  const brand = (
     <Pressable
       style={styles.brand}
-      onPress={onBrandPress}
+      onPress={handleBrandPress}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={`${APP.name}. ${APP.pharmacy}. Ir al inicio`}
     >
       {brandContent}
     </Pressable>
-  ) : (
-    <View style={styles.brand} accessibilityRole="header">
-      {brandContent}
-    </View>
   );
 
   return (
@@ -142,7 +154,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: Colors.canvasAlt,
+    backgroundColor: Colors.field,
+    borderWidth: 1,
+    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
   },

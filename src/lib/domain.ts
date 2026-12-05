@@ -1,4 +1,4 @@
-import { bandForDays, type Lot } from './demo-data';
+import { bandForDays, type DiscardReason, type Lot } from './demo-data';
 
 export type ExpiryBand = '15' | '30' | '60';
 
@@ -45,6 +45,14 @@ export function canSellLot(lot: Pick<Lot, 'stock' | 'daysToExpire'> | undefined)
 export function canDiscardLot(lot: Pick<Lot, 'stock'> | undefined): boolean {
   if (!lot) return false;
   return lot.stock > 0;
+}
+
+/** Regla de negocio: si el lote está vencido, el motivo de descarte es obligatoriamente EXPIRED. */
+export function resolveDiscardReason(
+  lot: Pick<Lot, 'daysToExpire'>,
+  requestedReason: DiscardReason
+): DiscardReason {
+  return isLotExpired(lot) ? 'EXPIRED' : requestedReason;
 }
 
 /** Lotes vencidos con existencias disponibles, ordenados por antigüedad/FEFO. */

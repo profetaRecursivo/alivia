@@ -11,6 +11,7 @@ const {
   countAvailableByBand,
   filterAvailableExpiredLots,
   filterAvailableExpiringLots,
+  resolveDiscardReason,
 } = require('/tmp/alivia-tests/domain.js');
 
 function makeLot(overrides) {
@@ -95,4 +96,14 @@ test('DEMO_LOTS excluye test-000 (stock 0) de las métricas críticas y de Por V
   assert.equal(metrics.critical, band15.length);
   assert.equal(metrics.expired, expired.length);
   assert.equal(expired.every((l) => l.daysToExpire < 0 && l.stock > 0), true);
+});
+
+test('lote vencido fuerza motivo EXPIRED y lote vigente respeta motivo elegido', () => {
+  const expiredLot = makeLot({ id: 'exp', lot: 'E-1', daysToExpire: -3, stock: 5 });
+  const validLot = makeLot({ id: 'ok', lot: 'O-1', daysToExpire: 10, stock: 5 });
+
+  assert.equal(resolveDiscardReason(expiredLot, 'RETURN_TO_SUPPLIER'), 'EXPIRED');
+  assert.equal(resolveDiscardReason(expiredLot, 'DAMAGED_DETERIORATED'), 'EXPIRED');
+  assert.equal(resolveDiscardReason(validLot, 'RETURN_TO_SUPPLIER'), 'RETURN_TO_SUPPLIER');
+  assert.equal(resolveDiscardReason(validLot, 'DAMAGED_DETERIORATED'), 'DAMAGED_DETERIORATED');
 });
