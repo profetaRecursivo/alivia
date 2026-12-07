@@ -1,7 +1,7 @@
-let lastVencimientosRoute = "/";
+let lastVencimientosRoute = '/';
 
 export function setLastVencimientosRoute(route: string): void {
-  lastVencimientosRoute = route || "/";
+  lastVencimientosRoute = route || '/';
 }
 
 export function getLastVencimientosRoute(): string {
@@ -9,17 +9,21 @@ export function getLastVencimientosRoute(): string {
 }
 
 export function resetVencimientosRoute(): void {
-  lastVencimientosRoute = "/";
+  lastVencimientosRoute = '/';
 }
 
-let stockReturnRoute = "/";
+let stockReturnRoute = '/';
 
 export function setStockReturnRoute(route: string): void {
-  stockReturnRoute = route || "/";
+  stockReturnRoute = route || '/';
 }
 
 export function takeStockReturnRoute(): string {
   const route = stockReturnRoute;
-  stockReturnRoute = "/";
+  stockReturnRoute = '/';
   return route;
+}
+
+export function resetStockReturnRoute(): void {
+  stockReturnRoute = '/';
 }

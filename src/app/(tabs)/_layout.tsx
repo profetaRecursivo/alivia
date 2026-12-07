@@ -1,9 +1,10 @@
 import React from "react";
-import { Tabs, useRouter, type Href } from "expo-router";
+import { Tabs, usePathname, useRouter, type Href } from "expo-router";
 import { VencimientosIcon, StockIcon } from "@/components/ui/TabIcons";
 import { Colors, Typography } from "@/constants/theme";
 import {
   getLastVencimientosRoute,
+  resetStockReturnRoute,
   setStockReturnRoute,
 } from "@/lib/tab-history";
 
@@ -15,6 +16,7 @@ import {
 export default function TabLayout() {
   const theme = Colors.light;
   const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <Tabs
@@ -40,6 +42,7 @@ export default function TabLayout() {
         name="index"
         listeners={{
           tabPress: (e) => {
+            resetStockReturnRoute();
             const target = getLastVencimientosRoute();
             if (target !== "/") {
               e.preventDefault();
@@ -57,7 +60,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="stock"
         listeners={{
-          tabPress: () => setStockReturnRoute("/"),
+          tabPress: () => {
+            if (pathname !== "/stock") setStockReturnRoute("/");
+          },
         }}
         options={{
           title: "Stock",

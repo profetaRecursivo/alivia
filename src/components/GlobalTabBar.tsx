@@ -1,7 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
-import { setStockReturnRoute } from "@/lib/tab-history";
+import {
+  resetStockReturnRoute,
+  setStockReturnRoute,
+} from "@/lib/tab-history";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VencimientosIcon, StockIcon } from "@/components/ui/TabIcons";
 import { Colors, Spacing, Typography } from "@/constants/theme";
@@ -44,6 +47,7 @@ export function GlobalTabBar({ active = "vencimientos" }: Props) {
       return;
     }
 
+    resetStockReturnRoute();
     router.navigate(href);
   };
 
