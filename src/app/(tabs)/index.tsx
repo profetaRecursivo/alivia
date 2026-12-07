@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowRight, CheckCircle2, ChevronRight, History } from "lucide-react-native";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  History,
+} from "lucide-react-native";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +21,8 @@ export default function DashboardScreen() {
   const metrics = useMetrics();
   const hydrated = useHydrated();
   const empty = metrics.expired === 0 && metrics.near === 0;
+  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+  const [focusedCard, setFocusedCard] = useState<string | null>(null);
 
   const cards = [
     {
@@ -76,7 +83,10 @@ export default function DashboardScreen() {
           <View style={styles.emptyWrap}>
             <EmptyState
               icon={
-                <CheckCircle2 size={Spacing.lg * 2} color={Colors.success.text} />
+                <CheckCircle2
+                  size={Spacing.lg * 2}
+                  color={Colors.success.text}
+                />
               }
               title="¡Stock al día!"
               description="No hay medicamentos vencidos ni próximos a vencer en los estantes."
@@ -85,7 +95,10 @@ export default function DashboardScreen() {
             <Button
               label="Consultar stock general"
               icon={
-                <ArrowRight size={Typography.scale.brand} color={Colors.white} />
+                <ArrowRight
+                  size={Typography.scale.brand}
+                  color={Colors.white}
+                />
               }
               onPress={() => router.push("/stock")}
             />
@@ -115,9 +128,20 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
                   onPress={() => router.push(card.route)}
+                  onHoverIn={() => setHoveredCard(card.label)}
+                  onHoverOut={() => setHoveredCard(null)}
+                  onFocus={() => setFocusedCard(card.label)}
+                  onBlur={() => setFocusedCard(null)}
                   style={({ pressed }) => [
                     styles.cardPress,
-                    { opacity: pressed ? 0.85 : 1 },
+                    {
+                      opacity: pressed
+                        ? 0.75
+                        : hoveredCard === card.label
+                          ? 0.75
+                          : 1,
+                    },
+                    focusedCard === card.label && styles.cardFocused,
                   ]}
                 >
                   <Card
@@ -228,6 +252,12 @@ const styles = StyleSheet.create({
   },
   cardPress: {
     flex: 1,
+    borderRadius: Radius.lg,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  cardFocused: {
+    borderColor: Colors.primary,
   },
   kpi: {
     flex: 1,

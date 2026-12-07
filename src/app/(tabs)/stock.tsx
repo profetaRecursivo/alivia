@@ -14,7 +14,13 @@
  *   (80bcb11). Ambos componentes están presentes y funcionales.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   FlatList,
   Pressable,
@@ -23,18 +29,32 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
-import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
-import { AppHeader, Badge, Card, Chip, EmptyState } from '@/components/ui';
-import { SyncBanner } from '@/components/SyncBanner';
-import { FiltroStockSheet, EMPTY_FILTERS } from '@/components/FiltroStockSheet';
-import type { FiltroStock } from '@/components/FiltroStockSheet';
-import { useHydrated, useLots } from '@/lib/repository';
-import { toneForDays } from '@/lib/demo-data';
-import { daysLabel, formatBs, formatQty, normalizeSearch } from '@/lib/format';
-import type { Lot } from '@/lib/demo-data';
+} from "react-native";
+import { useRouter, type Href } from "expo-router";
+import {
+  ChevronRight,
+  RotateCcw,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  X,
+} from "lucide-react-native";
+import {
+  Colors,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+} from "@/constants/theme";
+import { AppHeader, Badge, Card, Chip, EmptyState } from "@/components/ui";
+import { SyncBanner } from "@/components/SyncBanner";
+import { FiltroStockSheet, EMPTY_FILTERS } from "@/components/FiltroStockSheet";
+import type { FiltroStock } from "@/components/FiltroStockSheet";
+import { useHydrated, useLots } from "@/lib/repository";
+import { toneForDays } from "@/lib/demo-data";
+import { daysLabel, formatBs, formatQty, normalizeSearch } from "@/lib/format";
+import type { Lot } from "@/lib/demo-data";
+import { takeStockReturnRoute } from "@/lib/tab-history";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -42,7 +62,7 @@ import type { Lot } from '@/lib/demo-data';
 
 /** Extrae la parte base de una etiqueta de ubicación ("Estante A (Genéricos)" → "Estante A"). */
 function locationBase(label: string): string {
-  const idx = label.indexOf(' (');
+  const idx = label.indexOf(" (");
   return idx >= 0 ? label.slice(0, idx) : label;
 }
 
@@ -50,14 +70,14 @@ function locationBase(label: string): string {
 function applyFilters(
   lots: Lot[],
   needle: string,
-  filters: FiltroStock
+  filters: FiltroStock,
 ): Lot[] {
   return lots.filter((lot) => {
     // Texto (normalizado, case-insensitive, sin acentos)
     if (
       needle &&
       !normalizeSearch(
-        `${lot.name} ${lot.lot} ${lot.laboratory} ${lot.description}`
+        `${lot.name} ${lot.lot} ${lot.laboratory} ${lot.description}`,
       ).includes(needle)
     ) {
       return false;
@@ -70,11 +90,7 @@ function applyFilters(
     // Ubicación (OR dentro del grupo)
     if (filters.locations.length > 0) {
       const base = locationBase(lot.shelf);
-      if (
-        !filters.locations.some(
-          (loc) => base === loc || lot.shelf === loc
-        )
-      ) {
+      if (!filters.locations.some((loc) => base === loc || lot.shelf === loc)) {
         return false;
       }
     }
@@ -83,8 +99,8 @@ function applyFilters(
       if (!filters.forms.includes(lot.form)) return false;
     }
     // Estado del stock
-    if (filters.stock === 'withStock' && lot.stock <= 0) return false;
-    if (filters.stock === 'low' && lot.stock >= 10) return false;
+    if (filters.stock === "withStock" && lot.stock <= 0) return false;
+    if (filters.stock === "low" && lot.stock >= 10) return false;
     return true;
   });
 }
@@ -95,7 +111,7 @@ function countActiveFilters(filters: FiltroStock): number {
   if (filters.expiry !== null) count += 1;
   count += filters.locations.length;
   count += filters.forms.length;
-  if (filters.stock !== 'all') count += 1;
+  if (filters.stock !== "all") count += 1;
   return count;
 }
 
@@ -108,7 +124,11 @@ function SkeletonCard() {
     <View
       style={[
         styles.skeleton,
-        { backgroundColor: Colors.field, borderRadius: Radius.lg, minHeight: 170 },
+        {
+          backgroundColor: Colors.field,
+          borderRadius: Radius.lg,
+          minHeight: 170,
+        },
       ]}
     />
   );
@@ -164,7 +184,11 @@ function LotCard({ lot }: LotCardProps) {
           <Text style={styles.lotCode}>Lote: {lot.lot}</Text>
           <View style={styles.detailLink}>
             <Text style={styles.detailText}>Ver detalle</Text>
-            <ChevronRight size={14} color={Colors.primary} importantForAccessibility="no" />
+            <ChevronRight
+              size={14}
+              color={Colors.primary}
+              importantForAccessibility="no"
+            />
           </View>
         </View>
       </Card>
@@ -177,16 +201,17 @@ function LotCard({ lot }: LotCardProps) {
 /* ------------------------------------------------------------------ */
 
 export default function StockScreen() {
+  const router = useRouter();
   const hydrated = useHydrated();
   const lots = useLots(); // ya ordenado FEFO
 
   /* ---------------------------------------------------------------- */
   /* Estado local — NO se pierde al volver del detalle                */
   /* ---------------------------------------------------------------- */
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [filters, setFilters] = useState<FiltroStock>(EMPTY_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -213,7 +238,7 @@ export default function StockScreen() {
 
   const filteredLots = useMemo(
     () => applyFilters(lots, needle, filters),
-    [lots, needle, filters]
+    [lots, needle, filters],
   );
 
   /* Autocompletado: usar debouncedQuery para las sugerencias */
@@ -223,8 +248,8 @@ export default function StockScreen() {
     return lots
       .filter((lot) =>
         normalizeSearch(
-          `${lot.name} ${lot.lot} ${lot.laboratory} ${lot.description}`
-        ).includes(autoNeedle)
+          `${lot.name} ${lot.lot} ${lot.laboratory} ${lot.description}`,
+        ).includes(autoNeedle),
       )
       .slice(0, 4);
   }, [lots, debouncedQuery]);
@@ -267,18 +292,18 @@ export default function StockScreen() {
           })),
       });
     }
-    if (filters.stock === 'withStock') {
+    if (filters.stock === "withStock") {
       chips.push({
-        key: 'stock-withStock',
-        label: 'Solo con stock',
-        remove: () => setFilters((prev) => ({ ...prev, stock: 'all' })),
+        key: "stock-withStock",
+        label: "Solo con stock",
+        remove: () => setFilters((prev) => ({ ...prev, stock: "all" })),
       });
     }
-    if (filters.stock === 'low') {
+    if (filters.stock === "low") {
       chips.push({
-        key: 'stock-low',
-        label: 'Stock bajo (< 10)',
-        remove: () => setFilters((prev) => ({ ...prev, stock: 'all' })),
+        key: "stock-low",
+        label: "Stock bajo (< 10)",
+        remove: () => setFilters((prev) => ({ ...prev, stock: "all" })),
       });
     }
     return chips;
@@ -309,7 +334,7 @@ export default function StockScreen() {
   }, []);
 
   const handleClearQuery = useCallback(() => {
-    setQuery('');
+    setQuery("");
     setSubmitted(false);
     setFocused(true);
     inputRef.current?.focus();
@@ -323,7 +348,7 @@ export default function StockScreen() {
   }, []);
 
   const handleClearAll = useCallback(() => {
-    setQuery('');
+    setQuery("");
     setFilters(EMPTY_FILTERS);
     setSubmitted(false);
   }, []);
@@ -341,7 +366,19 @@ export default function StockScreen() {
   /* ---------------------------------------------------------------- */
   return (
     <View style={styles.root}>
-      <AppHeader />
+      <AppHeader
+        back
+        onBack={() => {
+          const target = takeStockReturnRoute();
+
+          if (target === "/") {
+            router.navigate("/");
+            return;
+          }
+
+          router.dismissTo(target as Href);
+        }}
+      />
       <SyncBanner />
 
       {/* Sección superior (título + buscador + chips + subheader) */}
@@ -394,7 +431,11 @@ export default function StockScreen() {
             accessibilityLabel={`Filtros, ${activeFilterCount} activos`}
             hitSlop={4}
           >
-            <SlidersHorizontal size={18} color={Colors.white} importantForAccessibility="no" />
+            <SlidersHorizontal
+              size={18}
+              color={Colors.white}
+              importantForAccessibility="no"
+            />
             {activeFilterCount > 0 ? (
               <View style={styles.filterBadge}>
                 <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
@@ -411,7 +452,8 @@ export default function StockScreen() {
                 key={lot.id}
                 style={[
                   styles.autocompleteRow,
-                  idx < autocompleteLots.length - 1 && styles.autocompleteRowBorder,
+                  idx < autocompleteLots.length - 1 &&
+                    styles.autocompleteRowBorder,
                 ]}
                 onPress={() => handleSelectSuggestion(lot.name)}
                 activeOpacity={0.7}
@@ -473,7 +515,11 @@ export default function StockScreen() {
               accessibilityRole="button"
               accessibilityLabel="Restablecer filtros"
             >
-              <RotateCcw size={13} color={Colors.primary} importantForAccessibility="no" />
+              <RotateCcw
+                size={13}
+                color={Colors.primary}
+                importantForAccessibility="no"
+              />
               <Text style={styles.resetInlineText}>Restablecer filtros</Text>
             </TouchableOpacity>
           </View>
@@ -484,7 +530,7 @@ export default function StockScreen() {
           <Text style={styles.subheaderText}>
             {hydrated
               ? `Stock total (${filteredLots.length} lotes)`
-              : 'Cargando…'}
+              : "Cargando…"}
           </Text>
           <Text style={styles.subheaderText}>Orden FEFO</Text>
         </View>
@@ -504,7 +550,7 @@ export default function StockScreen() {
             title={
               query
                 ? `Sin resultados para "${query}"`
-                : 'Sin resultados con estos filtros'
+                : "Sin resultados con estos filtros"
             }
             description="Ningún lote coincide con la búsqueda y los filtros activos. Toca × en un filtro o en el buscador para ampliar la búsqueda."
             actionLabel="Limpiar búsqueda y filtros"
@@ -559,16 +605,16 @@ const styles = StyleSheet.create({
 
   /* Buscador */
   searchRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Spacing.sm,
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: Spacing.sm,
   },
   inputWrap: {
     flex: 1,
     height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
@@ -594,19 +640,19 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: Radius.lg,
     backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   filterBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: 6,
     right: 6,
     width: 14,
     height: 14,
     borderRadius: Radius.pill,
     backgroundColor: Colors.critical.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   filterBadgeText: {
     fontSize: 9,
@@ -621,13 +667,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     marginBottom: Spacing.sm,
-    overflow: 'hidden',
+    overflow: "hidden",
     zIndex: 100,
     ...Shadows.modal,
   },
   autocompleteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
     height: 51,
@@ -657,8 +703,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
     height: 47,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: Spacing.lg,
   },
   autocompleteBtnText: {
@@ -669,8 +715,8 @@ const styles = StyleSheet.create({
 
   /* Chips activos */
   chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: Spacing.sm,
     marginBottom: Spacing.sm,
   },
@@ -681,8 +727,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   addFilterText: {
     fontSize: Typography.scale.label,
@@ -692,9 +738,9 @@ const styles = StyleSheet.create({
   resetInlineBtn: {
     minHeight: 44,
     paddingHorizontal: Spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.xs,
   },
   resetInlineText: {
@@ -705,9 +751,9 @@ const styles = StyleSheet.create({
 
   /* Subheader */
   subheader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: Spacing.sm,
     marginBottom: Spacing.sm,
   },
@@ -733,7 +779,7 @@ const styles = StyleSheet.create({
   /* Empty */
   emptyWrap: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
 
   /* Tarjeta de lote */
@@ -741,9 +787,9 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   cardRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
   },
   price: {
     fontSize: Typography.scale.h2,
@@ -771,9 +817,9 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.xs,
   },
   cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   lotCode: {
     fontSize: Typography.scale.label,
@@ -781,8 +827,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   detailLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.xs,
   },
   detailText: {
