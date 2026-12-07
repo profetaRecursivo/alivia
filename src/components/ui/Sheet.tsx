@@ -140,7 +140,7 @@ export function Sheet({
             accessibilityRole="button"
             accessibilityLabel="Cerrar"
           >
-            <X size={16} color={Colors.textSecondary} />
+            <X size={16} color={Colors.textMuted} />
           </TouchableOpacity>
         ) : null}
       </View>

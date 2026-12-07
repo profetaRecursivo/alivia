@@ -52,7 +52,7 @@ const BANNER_TONES: Record<
   critical: {
     bg: Colors.critical.bg,
     border: Colors.critical.strong,
-    strong: Colors.critical.strong,
+    strong: Colors.critical.text,
     label: 'ALERTA CRÍTICA',
   },
   attention: {
@@ -136,7 +136,7 @@ export default function DetalleProductoScreen() {
         ) : (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={<PackageX size={28} color={Colors.textTertiary} />}
+              icon={<PackageX size={28} color={Colors.textMuted} />}
               title="Lote no encontrado"
               description="No se encontró el lote solicitado. Volvé a la lista y elegí un medicamento disponible."
               actionLabel="Volver al listado"
@@ -238,7 +238,7 @@ function DetailContent({
           label="Descartar"
           onPress={onDiscard}
           variant="secondary"
-          icon={<X size={16} color={Colors.textSecondary} />}
+          icon={<X size={16} color={Colors.textMuted} />}
           style={styles.actionFlex}
         />
       </View>
@@ -621,13 +621,13 @@ const styles = StyleSheet.create({
   expiredBannerTitle: {
     fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilyBold,
-    color: Colors.critical.strong,
+    color: Colors.critical.text,
     lineHeight: 15,
   },
   expiredBannerBody: {
     fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilyRegular,
-    color: Colors.critical.strong,
+    color: Colors.critical.text,
     lineHeight: 15,
   },
 
@@ -828,7 +828,7 @@ const styles = StyleSheet.create({
   actionExpiredText: {
     fontSize: Typography.scale.metadata,
     fontFamily: Typography.fontFamilyBold,
-    color: Colors.critical.strong,
+    color: Colors.critical.text,
     lineHeight: 18,
   },
 

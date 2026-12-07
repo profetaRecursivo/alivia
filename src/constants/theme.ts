@@ -26,7 +26,7 @@ const brandLight = {
     cardBg: '#FFF5F5',
   },
   attention: {
-    text: '#E65100',
+    text: '#9A3412',
     strong: '#D97706',
     bg: '#FEF3C7',
     softBg: '#FFF1E6',
@@ -68,7 +68,7 @@ const brandLight = {
   textAlt: '#1A1D21',
   textSecondary: '#64748B',
   textMuted: '#5F6B7A',
-  textTertiary: '#94A3B8',
+  textTertiary: '#64748B',
   textDisabled: '#94A3B8',
   disabledBg: '#E2E8F0',
 

@@ -500,7 +500,7 @@ export default function StockScreen() {
       ) : filteredLots.length === 0 ? (
         <View style={styles.emptyWrap}>
           <EmptyState
-            icon={<SearchX size={32} color={Colors.textSecondary} />}
+            icon={<SearchX size={32} color={Colors.textMuted} />}
             title={
               query
                 ? `Sin resultados para "${query}"`

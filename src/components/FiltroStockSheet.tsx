@@ -370,7 +370,7 @@ export function FiltroStockSheet({
                     accessibilityRole="button"
                     accessibilityLabel="Cerrar"
                   >
-                    <X size={16} color={Colors.textSecondary} />
+                    <X size={16} color={Colors.textMuted} />
                   </TouchableOpacity>
                 </View>
               </View>

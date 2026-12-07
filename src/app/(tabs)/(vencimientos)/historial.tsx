@@ -284,7 +284,7 @@ export default function HistorialScreen() {
   const empty = hydrated ? (
     <View style={styles.emptyCard}>
       <EmptyState
-        icon={<History size={32} color={Colors.textSecondary} />}
+        icon={<History size={32} color={Colors.textMuted} />}
         title="No hay movimientos registrados"
         description="No se encontraron ventas ni descartes de estante en el período seleccionado."
         actionLabel="Limpiar filtros"
