@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -92,7 +91,6 @@ type ActiveChip = {
 
 export default function HistorialScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const movements = useMovements();
   const hydrated = useHydrated();
   const [search, setSearch] = useState('');
@@ -315,10 +313,7 @@ export default function HistorialScreen() {
         renderItem={({ item }) => <MovementCard movement={item} />}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: Math.max(insets.bottom, 8) + 60 + Spacing.md },
-        ]}
+        contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -368,7 +363,16 @@ function MovementCard({ movement }: { movement: Movement }) {
   const accessibilityLabel = labelParts.join(', ');
 
   const openDetail = () => {
-    if (canOpen) router.push(`/detalle/${movement.batchId}`);
+    if (!canOpen) return;
+    router.push({
+      pathname: '/detalle/[id]',
+      params: {
+        id: movement.batchId,
+        // El detalle hereda el contexto de Historial: solo consulta.
+        readOnly: '1',
+        movementId: movement.id,
+      },
+    });
   };
 
   return (
@@ -379,7 +383,7 @@ function MovementCard({ movement }: { movement: Movement }) {
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={
         canOpen
-          ? 'Doble toque para ver el detalle del lote'
+          ? 'Doble toque para consultar el detalle del registro en modo solo lectura'
           : 'El lote ya no está disponible'
       }
       accessibilityState={{ disabled: !canOpen }}

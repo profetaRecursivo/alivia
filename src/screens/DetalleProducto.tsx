@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Check,
   CircleAlert,
+  History,
   PackageX,
   Tag,
   Trash2,
@@ -12,10 +13,15 @@ import {
 import { AppHeader, Badge, Button, Card, EmptyState, Screen } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import { daysLabel, formatLongDate, formatQty } from '@/lib/format';
-import { toneForDays, type Lot } from '@/lib/demo-data';
+import { daysLabel, formatDate, formatLongDate, formatQty } from '@/lib/format';
+import {
+  toneForDays,
+  type Lot,
+  type Movement,
+  type MovementType,
+} from '@/lib/demo-data';
 import { isLotAvailable, isLotExpired } from '@/lib/domain';
-import { useLot } from '@/lib/repository';
+import { useLot, useMovement } from '@/lib/repository';
 
 type ExpiryTone = ReturnType<typeof toneForDays>;
 
@@ -29,6 +35,15 @@ function localDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number);
   return new Date(year, month - 1, day);
 }
+
+const MOVEMENT_META: Record<
+  MovementType,
+  { label: string; tone: 'success' | 'critical' | 'info' }
+> = {
+  SALE: { label: 'Venta en mostrador', tone: 'success' },
+  DISCARD: { label: 'Baja / Merma', tone: 'critical' },
+  ENTRY: { label: 'Ingreso / Reposición', tone: 'info' },
+};
 
 const BANNER_TONES: Record<
   ExpiryTone,
@@ -62,8 +77,22 @@ const BANNER_TONES: Record<
  */
 export default function DetalleProductoScreen() {
   const router = useRouter();
-  const { id, origin } = useLocalSearchParams<{ id?: string; origin?: string }>();
+  const {
+    id,
+    origin,
+    readOnly: readOnlyParam,
+    movementId,
+  } = useLocalSearchParams<{
+    id?: string;
+    origin?: string;
+    readOnly?: string;
+    movementId?: string;
+  }>();
+  const readOnly = readOnlyParam === '1';
+  const movement = useMovement(movementId);
   const lot = useLot(id);
+  const hasReadOnlyRecord = readOnly && Boolean(movement);
+  const hasContent = Boolean(lot) || hasReadOnlyRecord;
   const safeOrigin =
     origin === 'stock' ? 'stock' : origin === 'vencidos' ? 'vencidos' : 'vencer';
 
@@ -80,22 +109,29 @@ export default function DetalleProductoScreen() {
       <Screen
         header={
           <>
-            <AppHeader
-              back
-              onBack={goBack}
-              centerBrand
-            />
+            <AppHeader back onBack={goBack} centerBrand />
             <SyncBanner />
           </>
         }
-        scroll={Boolean(lot)}
-        contentContainerStyle={lot ? styles.content : undefined}
+        scroll={hasContent}
+        contentContainerStyle={hasContent ? styles.content : undefined}
+        bottomInset={false}
       >
-        {lot ? (
+        {hasContent ? (
           <DetailContent
             lot={lot}
-            onSell={() => router.push(`/venta/${lot.id}?origin=${safeOrigin}`)}
-            onDiscard={() => router.push(`/descartar/${lot.id}?origin=${safeOrigin}`)}
+            movement={movement}
+            readOnly={readOnly}
+            onSell={
+              lot
+                ? () => router.push(`/venta/${lot.id}?origin=${safeOrigin}`)
+                : undefined
+            }
+            onDiscard={
+              lot
+                ? () => router.push(`/descartar/${lot.id}?origin=${safeOrigin}`)
+                : undefined
+            }
           />
         ) : (
           <View style={styles.emptyWrap}>
@@ -115,13 +151,47 @@ export default function DetalleProductoScreen() {
 
 function DetailContent({
   lot,
+  movement,
+  readOnly,
   onSell,
   onDiscard,
 }: {
-  lot: Lot;
-  onSell: () => void;
-  onDiscard: () => void;
+  lot?: Lot;
+  movement?: Movement;
+  readOnly: boolean;
+  onSell?: () => void;
+  onDiscard?: () => void;
 }) {
+  if (readOnly) {
+    return (
+      <>
+        <TitleRow readOnly />
+        {movement ? <HistoricalMovementCard movement={movement} /> : null}
+        {lot ? (
+          <>
+            <ExpiryBanner lot={lot} />
+            <MedicationCard
+              lot={lot}
+              expired={lot.daysToExpire < 0}
+              noStock={lot.stock === 0}
+              readOnly
+            />
+          </>
+        ) : (
+          <Card style={styles.historyOnlyCard}>
+            <Text style={styles.historyOnlyTitle}>Lote ya no disponible</Text>
+            <Text style={styles.historyOnlyText}>
+              El lote asociado a este movimiento ya no está en el inventario. El
+              registro histórico se conserva arriba y no puede modificarse.
+            </Text>
+          </Card>
+        )}
+      </>
+    );
+  }
+
+  if (!lot) return null;
+
   const expired = isLotExpired(lot);
   const noStock = !isLotAvailable(lot);
 
@@ -145,7 +215,7 @@ function DetailContent({
         <CaducadoCard lot={lot} />
         <MedicationCard lot={lot} expired noStock={false} />
         <SaleStatusRow expired noStock={false} />
-        <PressableDiscardButton onPress={onDiscard} />
+        {onDiscard ? <PressableDiscardButton onPress={onDiscard} /> : null}
       </>
     );
   }
@@ -264,16 +334,77 @@ function NeutralExpiryCard({ lot }: { lot: Lot }) {
   );
 }
 
-function TitleRow({ showPriority }: { showPriority: boolean }) {
+function TitleRow({
+  showPriority = false,
+  readOnly = false,
+}: {
+  showPriority?: boolean;
+  readOnly?: boolean;
+}) {
   return (
     <View style={styles.titleRow}>
       <View style={styles.titleBlock}>
         <Text style={styles.title} accessibilityRole="header">
-          Detalle del producto
+          {readOnly ? 'Detalle del registro' : 'Detalle del producto'}
         </Text>
-        <Text style={styles.subtitle}>Ficha de decisión rápida</Text>
+        <Text style={styles.subtitle}>
+          {readOnly ? 'Consulta de solo lectura' : 'Ficha de decisión rápida'}
+        </Text>
       </View>
-      {showPriority ? <Badge label="Prioridad 1" tone="info" /> : null}
+      {readOnly ? (
+        <Badge label="Historial" tone="neutral" />
+      ) : showPriority ? (
+        <Badge label="Prioridad 1" tone="info" />
+      ) : null}
+    </View>
+  );
+}
+
+function HistoricalMovementCard({ movement }: { movement: Movement }) {
+  const meta = MOVEMENT_META[movement.type];
+  const sign = movement.type === 'ENTRY' ? '+' : '-';
+
+  return (
+    <Card style={styles.historyCard}>
+      <View style={styles.historyHeader}>
+        <View style={styles.historyLabelRow}>
+          <History size={16} color={Colors.primary} />
+          <Text style={styles.sectionLabel}>REGISTRO HISTÓRICO</Text>
+        </View>
+        <Badge label="Solo lectura" tone="neutral" />
+      </View>
+
+      <View style={styles.historyTypeRow}>
+        <Badge label={meta.label} tone={meta.tone} />
+        <Text style={styles.historyQty}>
+          {sign}
+          {formatQty(movement.quantity, movement.unit)}
+        </Text>
+      </View>
+
+      <HistoryRow label="Producto" value={movement.productName} />
+      <HistoryRow label="Lote" value={`#${movement.lotCode}`} />
+      <HistoryRow label="Fecha" value={formatDate(movement.date)} />
+      <HistoryRow label="Responsable" value={movement.user} />
+      {movement.reason ? (
+        <HistoryRow label="Motivo" value={movement.reason} />
+      ) : null}
+
+      <Text style={styles.historyNote}>
+        Consulta de solo lectura. Las ventas y los descartes se gestionan desde
+        Vencimientos o Stock.
+      </Text>
+    </Card>
+  );
+}
+
+function HistoryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.historyRow}>
+      <Text style={styles.historyKey}>{label}</Text>
+      <Text style={styles.historyValue} numberOfLines={2}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -301,10 +432,12 @@ function MedicationCard({
   lot,
   expired,
   noStock,
+  readOnly = false,
 }: {
   lot: Lot;
   expired: boolean;
   noStock: boolean;
+  readOnly?: boolean;
 }) {
   return (
     <Card style={styles.medicationCard}>
@@ -323,7 +456,9 @@ function MedicationCard({
         <StatBox label="Número de lote" value={`#${lot.lot}`} />
       </View>
 
-      <ActionBlock expired={expired} noStock={noStock} />
+      {readOnly ? null : (
+        <ActionBlock expired={expired} noStock={noStock} />
+      )}
     </Card>
   );
 }
@@ -734,5 +869,79 @@ const styles = StyleSheet.create({
   expiredDiscardBtn: {
     backgroundColor: Colors.critical.strong,
     marginTop: Spacing.xs,
+  },
+  historyCard: {
+    gap: Spacing.sm,
+    borderRadius: Radius.xl,
+    shadowOpacity: 0,
+    elevation: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  historyLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  historyTypeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+    paddingBottom: Spacing.xs,
+  },
+  historyQty: {
+    fontSize: Typography.scale.h2,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  historyKey: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+  },
+  historyValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilySemiBold,
+    color: Colors.text,
+  },
+  historyNote: {
+    fontSize: Typography.scale.label,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+    lineHeight: 16,
+    paddingTop: Spacing.xs,
+  },
+  historyOnlyCard: {
+    gap: Spacing.xs,
+    borderRadius: Radius.xl,
+  },
+  historyOnlyTitle: {
+    fontSize: Typography.scale.h2,
+    fontFamily: Typography.fontFamilyBold,
+    color: Colors.text,
+  },
+  historyOnlyText: {
+    fontSize: Typography.scale.metadata,
+    fontFamily: Typography.fontFamilyRegular,
+    color: Colors.textMuted,
+    lineHeight: 18,
   },
 });

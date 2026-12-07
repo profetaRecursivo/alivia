@@ -135,6 +135,15 @@ export function useMovements(): Movement[] {
   return useSyncExternalStore(subscribe, () => state.movements, () => state.movements);
 }
 
+/** Resuelve un movimiento histórico por id (para el detalle de solo lectura). */
+export function useMovement(id: string | undefined): Movement | undefined {
+  return useSyncExternalStore(
+    subscribe,
+    () => (id ? state.movements.find((movement) => movement.id === id) : undefined),
+    () => (id ? state.movements.find((movement) => movement.id === id) : undefined)
+  );
+}
+
 export function useHydrated(): boolean {
   return useSyncExternalStore(subscribe, () => state.hydrated, () => state.hydrated);
 }

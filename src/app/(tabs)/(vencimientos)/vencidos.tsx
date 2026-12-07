@@ -133,6 +133,7 @@ export default function VencidosScreen() {
         </>
       }
       scroll={false}
+      bottomInset={false}
     >
       <ScreenHeader
         title="Vencidos"
