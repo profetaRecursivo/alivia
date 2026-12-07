@@ -1,15 +1,26 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AlertTriangle, Package } from 'lucide-react-native';
-import { Colors, Spacing, Typography } from '@/constants/theme';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { usePathname, useRouter, type Href } from "expo-router";
+import { setStockReturnRoute } from "@/lib/tab-history";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { VencimientosIcon, StockIcon } from "@/components/ui/TabIcons";
+import { Colors, Spacing, Typography } from "@/constants/theme";
 
-type TabKey = 'vencimientos' | 'stock';
+type TabKey = "vencimientos" | "stock";
 
-const TABS: { key: TabKey; label: string; href: Href; Icon: typeof AlertTriangle }[] = [
-  { key: 'vencimientos', label: 'Vencimientos', href: '/', Icon: AlertTriangle },
-  { key: 'stock', label: 'Stock', href: '/stock', Icon: Package },
+const TABS: {
+  key: TabKey;
+  label: string;
+  href: Href;
+  Icon: typeof VencimientosIcon;
+}[] = [
+  {
+    key: "vencimientos",
+    label: "Vencimientos",
+    href: "/",
+    Icon: VencimientosIcon,
+  },
+  { key: "stock", label: "Stock", href: "/stock", Icon: StockIcon },
 ];
 
 type Props = {
@@ -21,18 +32,23 @@ type Props = {
  * Vencimientos | Stock (Por Vencer, Historial, Detalle, Configuración).
  * En las pestañas nativas no se monta: ahí la dibuja el Tabs de Expo Router.
  */
-export function GlobalTabBar({ active = 'vencimientos' }: Props) {
+export function GlobalTabBar({ active = "vencimientos" }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
 
   const go = (href: Href) => {
+    if (href === "/stock") {
+      setStockReturnRoute(pathname);
+      router.push(href);
+      return;
+    }
+
     router.navigate(href);
   };
 
   return (
-    <View
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
-    >
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {TABS.map(({ key, label, href, Icon }) => {
         const selected = active === key;
         return (
@@ -46,8 +62,13 @@ export function GlobalTabBar({ active = 'vencimientos' }: Props) {
             accessibilityLabel={selected ? `${label}, sección actual` : label}
             style={styles.item}
           >
-            <Icon size={24} color={selected ? Colors.primary : Colors.textTertiary} />
-            <Text style={[styles.label, selected && styles.labelActive]}>{label}</Text>
+            <Icon
+              size={24}
+              color={selected ? Colors.primary : Colors.textTertiary}
+            />
+            <Text style={[styles.label, selected && styles.labelActive]}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}
@@ -57,12 +78,12 @@ export function GlobalTabBar({ active = 'vencimientos' }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     minHeight: 60,
-    flexDirection: 'row',
+    flexDirection: "row",
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
@@ -73,8 +94,8 @@ const styles = StyleSheet.create({
   item: {
     flex: 1,
     minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: Spacing.half,
     paddingVertical: Spacing.xs,
   },
