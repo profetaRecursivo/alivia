@@ -16,7 +16,7 @@ const TONES: Record<BadgeTone, { bg: string; text: string; border: string }> = {
   regular: { bg: Colors.regular.bg, text: Colors.regular.text, border: Colors.regular.border },
   success: { bg: Colors.success.bg, text: Colors.success.text, border: Colors.success.border },
   info: { bg: Colors.info.bg, text: Colors.info.text, border: Colors.info.border },
-  neutral: { bg: Colors.field, text: Colors.textSecondary, border: Colors.border },
+  neutral: { bg: Colors.field, text: Colors.textMuted, border: Colors.border },
 };
 
 type Props = {

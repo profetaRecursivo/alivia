@@ -91,7 +91,7 @@ function getPalette(variant: ButtonVariant, disabled: boolean) {
     case "secondary":
       return {
         bg: Colors.field,
-        text: Colors.textSecondary,
+        text: Colors.textMuted,
         border: Colors.borderStrong,
       };
     case "ghost":

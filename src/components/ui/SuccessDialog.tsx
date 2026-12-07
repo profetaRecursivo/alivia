@@ -58,7 +58,7 @@ export function SuccessDialog({
             accessibilityRole="button"
             accessibilityLabel="Cerrar"
           >
-            <X size={20} color={Colors.textTertiary} />
+            <X size={20} color={Colors.textSecondary} />
           </TouchableOpacity>
         ) : null}
 
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   summaryLabel: {
     fontSize: Typography.scale.label,
     fontFamily: Typography.fontFamilySemiBold,
-    color: Colors.textSecondary,
+    color: Colors.textMuted,
     letterSpacing: 0.4,
     textAlign: 'center',
   },

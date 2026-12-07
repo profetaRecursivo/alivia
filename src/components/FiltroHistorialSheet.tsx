@@ -438,7 +438,14 @@ function FiltroHistorialForm({
                     : Colors.textSecondary
                 }
               />
-              <Text style={styles.customRangeLabel}>Rango personalizado:</Text>
+              <Text
+                style={[
+                  styles.customRangeLabel,
+                  draft.period === 'custom' && styles.customRangeLabelSelected,
+                ]}
+              >
+                Rango personalizado:
+              </Text>
               <Text style={styles.customRangeAction}>Elegir fechas</Text>
               <ChevronRight size={16} color={Colors.textSecondary} />
             </Pressable>
@@ -656,6 +663,9 @@ const styles = StyleSheet.create({
     fontSize: Typography.scale.body,
     fontFamily: Typography.fontFamilyRegular,
     color: Colors.textSecondary,
+  },
+  customRangeLabelSelected: {
+    color: Colors.primaryContainerText,
   },
   customRangeAction: {
     fontSize: Typography.scale.body,

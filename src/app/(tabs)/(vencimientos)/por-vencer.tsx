@@ -110,7 +110,7 @@ function ExpiringCard({
             label="Descartar"
             onPress={onDiscard}
             variant="secondary"
-            icon={<X size={14} color={Colors.textSecondary} />}
+            icon={<X size={14} color={Colors.textMuted} />}
             style={styles.compactButton}
           />
         </View>
@@ -306,7 +306,7 @@ export default function PorVencerScreen() {
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <EmptyState
-                icon={<PackageSearch size={32} color={Colors.textTertiary} />}
+                icon={<PackageSearch size={32} color={Colors.textMuted} />}
                 title="Sin medicamentos en este rango"
                 description="No se encontraron lotes críticos para la ventana de días seleccionada."
               />
