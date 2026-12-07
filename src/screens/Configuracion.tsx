@@ -153,7 +153,7 @@ export default function ConfiguracionScreen() {
               <SyncBanner />
             </>
           }
-          bottomInset={true}
+          bottomInset={false}
           contentContainerStyle={styles.content}
         >
           <View style={styles.heading}>

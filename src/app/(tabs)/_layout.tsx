@@ -1,17 +1,17 @@
 import React from 'react';
-import { Tabs, useRouter, type Href } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { AlertTriangle, Package } from 'lucide-react-native';
 import { Colors, Typography } from '@/constants/theme';
-import { getLastVencimientosRoute } from '@/lib/tab-history';
 
 /**
  * Navegación oficial de Alivia (Figma + Ley de Jakob):
  * SOLO 2 pestañas → Vencimientos y Stock.
- * Historial, Por Vencer, Detalle, Venta y Descarte son pantallas apiladas.
+ * Cada pestaña tiene su propia pila: Historial, Por Vencer, Vencidos, Detalle y
+ * Configuración viven en la pila de Vencimientos; el Detalle y la Configuración
+ * abiertos desde Stock viven en la pila de Stock.
  */
 export default function TabLayout() {
   const theme = Colors.light;
-  const router = useRouter();
 
   return (
     <Tabs
@@ -34,23 +34,14 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
-        listeners={{
-          tabPress: (e) => {
-            const target = getLastVencimientosRoute();
-            if (target !== '/') {
-              e.preventDefault();
-              router.push(target as Href);
-            }
-          },
-        }}
+        name="(vencimientos)"
         options={{
           title: 'Vencimientos',
           tabBarIcon: ({ color, size }) => <AlertTriangle size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="stock"
+        name="(stock)"
         options={{
           title: 'Stock',
           tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
