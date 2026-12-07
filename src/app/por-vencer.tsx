@@ -19,6 +19,7 @@ import {
   Screen,
   ScreenHeader,
   UndoSnackbar,
+  useBlur,
 } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
@@ -121,6 +122,7 @@ function ExpiringCard({
 
 export default function PorVencerScreen() {
   const router = useRouter();
+  const { show: showBlur } = useBlur();
   const { tab: tabParam, undo: undoParam } = useLocalSearchParams<{
     tab?: string;
     undo?: string;
@@ -319,8 +321,14 @@ export default function PorVencerScreen() {
                 unit={item.unit}
                 days={item.daysToExpire}
                 onOpen={() => router.push(`/detalle/${item.id}?origin=vencer`)}
-                onSell={() => router.push(`/venta/${item.id}`)}
-                onDiscard={() => router.push(`/descartar/${item.id}`)}
+                onSell={() => {
+                  showBlur();
+                  router.push(`/venta/${item.id}`);
+                }}
+                onDiscard={() => {
+                  showBlur();
+                  router.push(`/descartar/${item.id}`);
+                }}
               />
             )}
           />
