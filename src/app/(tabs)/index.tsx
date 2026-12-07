@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useRouter, type Href } from "expo-router";
 import {
   ArrowRight,
@@ -19,6 +25,8 @@ import { setStockReturnRoute } from "@/lib/tab-history";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { height, fontScale } = useWindowDimensions();
+  const compact = height < 760 || fontScale > 1.1;
   const openCard = (route: Href) => {
     if (route === "/stock") setStockReturnRoute("/");
     router.push(route);
@@ -67,19 +75,23 @@ export default function DashboardScreen() {
           <SyncBanner />
         </>
       }
-      scroll={false}
-      bottomInset={false}
+      scroll={compact}
+      bottomInset={compact}
+      contentContainerStyle={compact ? styles.scrollContent : undefined}
     >
-      <View style={styles.container}>
+      <View style={[styles.container, compact && styles.containerCompact]}>
         {!hydrated ? (
           <View
-            style={styles.cardsGroup}
+            style={[styles.cardsGroup, compact && styles.cardsGroupCompact]}
             accessible
             accessibilityLabel="Cargando métricas"
             accessibilityState={{ busy: true }}
           >
             {cards.map((card) => (
-              <Card key={card.label} style={styles.kpi}>
+              <Card
+                key={card.label}
+                style={[styles.kpi, compact && styles.kpiCompact]}
+              >
                 <View style={styles.skeleton} />
               </Card>
             ))}
@@ -126,7 +138,9 @@ export default function DashboardScreen() {
               </Text>
             </Card>
 
-            <View style={styles.cardsGroup}>
+            <View
+              style={[styles.cardsGroup, compact && styles.cardsGroupCompact]}
+            >
               {cards.map((card) => (
                 <Pressable
                   key={card.label}
@@ -139,6 +153,7 @@ export default function DashboardScreen() {
                   onBlur={() => setFocusedCard(null)}
                   style={({ pressed }) => [
                     styles.cardPress,
+                    compact && styles.cardPressCompact,
                     {
                       opacity: pressed
                         ? 0.75
@@ -150,10 +165,11 @@ export default function DashboardScreen() {
                   ]}
                 >
                   <Card
-                    style={{
-                      ...styles.kpi,
-                      backgroundColor: card.background,
-                    }}
+                    style={[
+                      styles.kpi,
+                      compact && styles.kpiCompact,
+                      { backgroundColor: card.background },
+                    ]}
                     accent={card.color}
                   >
                     <View style={styles.kpiInfo}>
@@ -222,10 +238,19 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+  },
   container: {
     flex: 1,
     justifyContent: "space-between",
     gap: Spacing.md,
+  },
+  containerCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+    justifyContent: "flex-start",
   },
   banner: {
     paddingHorizontal: Spacing.lg,
@@ -255,11 +280,22 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     justifyContent: "space-between",
   },
+  cardsGroupCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+    justifyContent: "flex-start",
+  },
   cardPress: {
     flex: 1,
     borderRadius: Radius.lg,
     borderWidth: 2,
     borderColor: "transparent",
+  },
+  cardPressCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
   },
   cardFocused: {
     borderColor: Colors.primary,
@@ -277,6 +313,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     shadowRadius: 0,
     elevation: 0,
+  },
+  kpiCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
   },
   tagRow: {
     flexDirection: "row",
