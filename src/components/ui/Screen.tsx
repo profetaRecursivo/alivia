@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, ViewStyle, ScrollView, ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing } from '@/constants/theme';
+import { BlurSurface } from './BlurSurface';
 
 type Props = {
   children: React.ReactNode;
@@ -37,17 +38,17 @@ export function Screen({
 
   if (!scroll) {
     return (
-      <View style={[styles.root, style]}>
+      <BlurSurface style={[styles.root, style]}>
         {header}
         <View style={{ flex: 1, paddingTop: header ? Spacing.lg : insets.top, paddingHorizontal: horizontal, paddingBottom }}>
           {children}
         </View>
-      </View>
+      </BlurSurface>
     );
   }
 
   return (
-    <View style={[styles.root, style]}>
+    <BlurSurface style={[styles.root, style]}>
       {header}
       <ScrollView
         style={styles.root}
@@ -60,7 +61,7 @@ export function Screen({
       >
         {children}
       </ScrollView>
-    </View>
+    </BlurSurface>
   );
 }
 
