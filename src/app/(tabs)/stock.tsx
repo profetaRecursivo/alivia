@@ -27,7 +27,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
-import { AppHeader, Badge, Card, Chip, EmptyState } from '@/components/ui';
+import { AppHeader, Badge, BlurSurface, Card, Chip, EmptyState } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { FiltroStockSheet, EMPTY_FILTERS } from '@/components/FiltroStockSheet';
 import type { FiltroStock } from '@/components/FiltroStockSheet';
@@ -340,7 +340,7 @@ export default function StockScreen() {
   /* Render                                                            */
   /* ---------------------------------------------------------------- */
   return (
-    <View style={styles.root}>
+    <BlurSurface style={styles.root}>
       <AppHeader />
       <SyncBanner />
 
@@ -532,7 +532,7 @@ export default function StockScreen() {
         onClose={() => setFilterOpen(false)}
         query={query}
       />
-    </View>
+    </BlurSurface>
   );
 }
 

@@ -41,6 +41,7 @@ import {
 import { RotateCcw, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { Chip } from '@/components/ui/Chip';
+import { useBlur } from '@/components/ui/BlurSurface';
 import { useLots } from '@/lib/repository';
 import { STOCK_FORMS, STOCK_LOCATIONS } from '@/lib/demo-data';
 import { normalizeSearch } from '@/lib/format';
@@ -111,6 +112,13 @@ export function FiltroStockSheet({
 }: Props) {
   const insets = useSafeAreaInsets();
   const lots = useLots();
+  const { show: showBlur, hide: hideBlur } = useBlur();
+
+  useEffect(() => {
+    if (!visible) return;
+    showBlur();
+    return () => hideBlur();
+  }, [visible, showBlur, hideBlur]);
 
   // Draft interno: se inicializa desde `value` al abrir.
   const [draft, setDraft] = useState<FiltroStock>(value);

@@ -73,7 +73,7 @@ const brandLight = {
   disabledBg: '#E2E8F0',
 
   white: '#FFFFFF',
-  scrim: 'rgba(0, 0, 0, 0.45)',
+  scrim: 'rgba(15, 23, 42, 0.60)',
 };
 
 export const Colors = {

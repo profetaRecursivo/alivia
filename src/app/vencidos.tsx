@@ -16,6 +16,7 @@ import {
   EmptyState,
   Screen,
   ScreenHeader,
+  useBlur,
 } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
@@ -118,6 +119,7 @@ function ExpiredLotCard({
  */
 export default function VencidosScreen() {
   const router = useRouter();
+  const { show: showBlur } = useBlur();
   const expiredLots = useExpiredLots();
   const hydrated = useHydrated();
 
@@ -174,7 +176,10 @@ export default function VencidosScreen() {
             <ExpiredLotCard
               lot={item}
               onOpen={() => router.push(`/detalle/${item.id}?origin=vencidos`)}
-              onDiscard={() => router.push(`/descartar/${item.id}?origin=vencidos`)}
+              onDiscard={() => {
+                showBlur();
+                router.push(`/descartar/${item.id}?origin=vencidos`);
+              }}
             />
           )}
         />
