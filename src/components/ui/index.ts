@@ -1,4 +1,5 @@
 export { Screen } from './Screen';
+export { BlurProvider, BlurSurface, useBlur } from './BlurSurface';
 export { AppHeader } from './AppHeader';
 export { ScreenHeader } from './ScreenHeader';
 export { Card } from './Card';
