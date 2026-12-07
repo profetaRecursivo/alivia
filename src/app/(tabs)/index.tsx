@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import {
   ArrowRight,
   CheckCircle2,
@@ -15,9 +15,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { SyncBanner } from "@/components/SyncBanner";
 import { useHydrated, useMetrics } from "@/lib/repository";
+import { setStockReturnRoute } from "@/lib/tab-history";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const openCard = (route: Href) => {
+    if (route === "/stock") setStockReturnRoute("/");
+    router.push(route);
+  };
   const metrics = useMetrics();
   const hydrated = useHydrated();
   const empty = metrics.expired === 0 && metrics.near === 0;
@@ -100,7 +105,7 @@ export default function DashboardScreen() {
                   color={Colors.white}
                 />
               }
-              onPress={() => router.push("/stock")}
+              onPress={() => openCard("/stock")}
             />
 
             <Text style={styles.note}>
@@ -127,7 +132,7 @@ export default function DashboardScreen() {
                   key={card.label}
                   accessibilityRole="button"
                   accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
-                  onPress={() => router.push(card.route)}
+                  onPress={() => openCard(card.route)}
                   onHoverIn={() => setHoveredCard(card.label)}
                   onHoverOut={() => setHoveredCard(null)}
                   onFocus={() => setFocusedCard(card.label)}
