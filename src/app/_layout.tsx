@@ -13,6 +13,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
+import { BlurProvider } from '@/components/ui';
 import { configureNotificationHandler } from '@/lib/notifications';
 import { initLocalDb } from '@/lib/sqlite';
 import { setLastVencimientosRoute } from '@/lib/tab-history';
@@ -67,9 +68,10 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
-        <View style={{ flex: 1 }}>
-          <Stack screenOptions={{ headerShown: false }}>
+        <BlurProvider>
+          <StatusBar style="dark" />
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen
               name="por-vencer"
@@ -140,9 +142,10 @@ export default function RootLayout() {
                 animation: 'fade',
               }}
             />
-          </Stack>
-          {showGlobalTabs ? <GlobalTabBar active="vencimientos" /> : null}
-        </View>
+            </Stack>
+            {showGlobalTabs ? <GlobalTabBar active="vencimientos" /> : null}
+          </View>
+        </BlurProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
   );

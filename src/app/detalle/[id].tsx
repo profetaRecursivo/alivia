@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native';
-import { AppHeader, Badge, Button, Card, EmptyState, Screen } from '@/components/ui';
+import { AppHeader, Badge, Button, Card, EmptyState, Screen, useBlur } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { daysLabel, formatLongDate, formatQty } from '@/lib/format';
@@ -62,6 +62,7 @@ const BANNER_TONES: Record<
  */
 export default function DetalleProductoScreen() {
   const router = useRouter();
+  const { show: showBlur } = useBlur();
   const { id, origin } = useLocalSearchParams<{ id?: string; origin?: string }>();
   const lot = useLot(id);
   const safeOrigin =
@@ -94,8 +95,14 @@ export default function DetalleProductoScreen() {
         {lot ? (
           <DetailContent
             lot={lot}
-            onSell={() => router.push(`/venta/${lot.id}?origin=${safeOrigin}`)}
-            onDiscard={() => router.push(`/descartar/${lot.id}?origin=${safeOrigin}`)}
+            onSell={() => {
+              showBlur();
+              router.push(`/venta/${lot.id}?origin=${safeOrigin}`);
+            }}
+            onDiscard={() => {
+              showBlur();
+              router.push(`/descartar/${lot.id}?origin=${safeOrigin}`);
+            }}
           />
         ) : (
           <View style={styles.emptyWrap}>

@@ -22,6 +22,7 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Screen } from "@/components/ui/Screen";
+import { useBlur } from "@/components/ui/BlurSurface";
 import { SyncBanner } from "@/components/SyncBanner";
 import { APP } from "@/lib/demo-data";
 import type { ExpiryBand } from "@/lib/domain";
@@ -72,6 +73,13 @@ export default function ConfiguracionScreen() {
   const [toastVisible, setToastVisible] = useState(false);
   const [termsVisible, setTermsVisible] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { show: showBlur, hide: hideBlur } = useBlur();
+
+  useEffect(() => {
+    if (!termsVisible) return;
+    showBlur();
+    return () => hideBlur();
+  }, [termsVisible, showBlur, hideBlur]);
 
   useEffect(() => {
     let mounted = true;
