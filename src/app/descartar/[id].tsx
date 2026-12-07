@@ -229,7 +229,10 @@ export default function DescartarScreen() {
           }
         >
           <ScrollView
-            style={keyboardVisible ? styles.bodyScrollKeyboard : undefined}
+            style={[
+              styles.bodyScroll,
+              keyboardVisible && styles.bodyScrollKeyboard,
+            ]}
             contentContainerStyle={styles.bodyScrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -424,6 +427,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.scrim,
   },
   keyboard: { flex: 1, justifyContent: 'flex-end' },
+  bodyScroll: { flexShrink: 1 },
   bodyScrollKeyboard: { maxHeight: 220 },
   bodyScrollContent: { gap: Spacing.md },
   fallbackText: {
