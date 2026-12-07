@@ -6,7 +6,10 @@ import { ArrowLeft, Settings } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { APP } from "@/lib/demo-data";
-import { resetVencimientosRoute } from "@/lib/tab-history";
+import {
+  resetStockReturnRoute,
+  resetVencimientosRoute,
+} from "@/lib/tab-history";
 
 type Props = {
   /** Muestra la flecha de retroceso (Ley de Jakob). */
@@ -30,6 +33,7 @@ export function AppHeader({ back = false, onBack, right, onBrandPress }: Props) 
   const insets = useSafeAreaInsets();
 
   const handleBrandPress = () => {
+    resetStockReturnRoute();
     resetVencimientosRoute();
     if (onBrandPress) {
       onBrandPress();

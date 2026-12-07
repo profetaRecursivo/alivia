@@ -11,3 +11,19 @@ export function getLastVencimientosRoute(): string {
 export function resetVencimientosRoute(): void {
   lastVencimientosRoute = '/';
 }
+
+let stockReturnRoute = '/';
+
+export function setStockReturnRoute(route: string): void {
+  stockReturnRoute = route || '/';
+}
+
+export function takeStockReturnRoute(): string {
+  const route = stockReturnRoute;
+  stockReturnRoute = '/';
+  return route;
+}
+
+export function resetStockReturnRoute(): void {
+  stockReturnRoute = '/';
+}

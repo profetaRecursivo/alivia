@@ -24,7 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { AppHeader, Badge, BlurSurface, Card, Chip, EmptyState } from '@/components/ui';
@@ -35,6 +35,7 @@ import { useHydrated, useLots } from '@/lib/repository';
 import { toneForDays } from '@/lib/demo-data';
 import { daysLabel, formatBs, formatQty, normalizeSearch } from '@/lib/format';
 import type { Lot } from '@/lib/demo-data';
+import { takeStockReturnRoute } from '@/lib/tab-history';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -177,6 +178,7 @@ function LotCard({ lot }: LotCardProps) {
 /* ------------------------------------------------------------------ */
 
 export default function StockScreen() {
+  const router = useRouter();
   const hydrated = useHydrated();
   const lots = useLots(); // ya ordenado FEFO
 
@@ -341,7 +343,30 @@ export default function StockScreen() {
   /* ---------------------------------------------------------------- */
   return (
     <BlurSurface style={styles.root}>
-      <AppHeader />
+      <AppHeader
+        back
+        onBrandPress={() => {
+          if (router.canDismiss()) {
+            router.dismissAll();
+          } else {
+            router.replace('/');
+          }
+        }}
+        onBack={() => {
+          const target = takeStockReturnRoute();
+
+          if (target === '/') {
+            if (router.canDismiss()) {
+              router.dismissTo('/');
+            } else {
+              router.navigate('/');
+            }
+            return;
+          }
+
+          router.dismissTo(target as Href);
+        }}
+      />
       <SyncBanner />
 
       {/* Sección superior (título + buscador + chips + subheader) */}
