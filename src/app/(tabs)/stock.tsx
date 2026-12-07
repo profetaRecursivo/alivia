@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
   },
   filterBtn: {
     width: 44,
-    height: 44,
+    minHeight: 44,
     borderRadius: Radius.lg,
     backgroundColor: Colors.primary,
     alignItems: 'center',
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
-    height: 51,
+    minHeight: 51,
   },
   autocompleteRowBorder: {
     borderBottomWidth: 1,
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   autocompleteBtn: {
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
-    height: 47,
+    minHeight: 47,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.lg,
