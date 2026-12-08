@@ -1,8 +1,13 @@
-import React from 'react';
-import { Tabs, useRouter, type Href } from 'expo-router';
-import { AlertTriangle, Package } from 'lucide-react-native';
-import { Colors, Typography } from '@/constants/theme';
-import { getLastVencimientosRoute } from '@/lib/tab-history';
+import React from "react";
+import { Tabs, usePathname, useRouter, type Href } from "expo-router";
+import { VencimientosIcon, StockIcon } from "@/components/ui/TabIcons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Colors, Typography } from "@/constants/theme";
+import {
+  getLastVencimientosRoute,
+  resetStockReturnRoute,
+  setStockReturnRoute,
+} from "@/lib/tab-history";
 
 /**
  * Navegación oficial de Alivia (Figma + Ley de Jakob):
@@ -12,6 +17,8 @@ import { getLastVencimientosRoute } from '@/lib/tab-history';
 export default function TabLayout() {
   const theme = Colors.light;
   const router = useRouter();
+  const pathname = usePathname();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -23,8 +30,8 @@ export default function TabLayout() {
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: 68 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 10),
           paddingTop: 6,
         },
         tabBarLabelStyle: {
@@ -37,23 +44,33 @@ export default function TabLayout() {
         name="index"
         listeners={{
           tabPress: (e) => {
+            resetStockReturnRoute();
             const target = getLastVencimientosRoute();
-            if (target !== '/') {
+            if (target !== "/") {
               e.preventDefault();
               router.push(target as Href);
             }
           },
         }}
         options={{
-          title: 'Vencimientos',
-          tabBarIcon: ({ color, size }) => <AlertTriangle size={size} color={color} />,
+          title: "Vencimientos",
+          tabBarIcon: ({ color, size }) => (
+            <VencimientosIcon size={size} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="stock"
+        listeners={{
+          tabPress: () => {
+            if (pathname !== "/stock") setStockReturnRoute("/");
+          },
+        }}
         options={{
-          title: 'Stock',
-          tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
+          title: "Stock",
+          tabBarIcon: ({ color, size }) => (
+            <StockIcon size={size} color={color} />
+          ),
         }}
       />
     </Tabs>

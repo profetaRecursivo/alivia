@@ -24,10 +24,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { ChevronRight, RotateCcw, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
-import { AppHeader, Badge, Card, Chip, EmptyState } from '@/components/ui';
+import { AppHeader, Badge, BlurSurface, Card, Chip, EmptyState } from '@/components/ui';
 import { SyncBanner } from '@/components/SyncBanner';
 import { FiltroStockSheet, EMPTY_FILTERS } from '@/components/FiltroStockSheet';
 import type { FiltroStock } from '@/components/FiltroStockSheet';
@@ -35,6 +35,7 @@ import { useHydrated, useLots } from '@/lib/repository';
 import { toneForDays } from '@/lib/demo-data';
 import { daysLabel, formatBs, formatQty, normalizeSearch } from '@/lib/format';
 import type { Lot } from '@/lib/demo-data';
+import { takeStockReturnRoute } from '@/lib/tab-history';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -177,6 +178,11 @@ function LotCard({ lot }: LotCardProps) {
 /* ------------------------------------------------------------------ */
 
 export default function StockScreen() {
+  const router = useRouter();
+  const goHome = () => {
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+  };
   const hydrated = useHydrated();
   const lots = useLots(); // ya ordenado FEFO
 
@@ -340,8 +346,21 @@ export default function StockScreen() {
   /* Render                                                            */
   /* ---------------------------------------------------------------- */
   return (
-    <View style={styles.root}>
-      <AppHeader />
+    <BlurSurface style={styles.root}>
+      <AppHeader
+        back
+        onBrandPress={goHome}
+        onBack={() => {
+          const target = takeStockReturnRoute();
+
+          if (target === '/') {
+            goHome();
+            return;
+          }
+
+          router.dismissTo(target as Href);
+        }}
+      />
       <SyncBanner />
 
       {/* Sección superior (título + buscador + chips + subheader) */}
@@ -532,7 +551,7 @@ export default function StockScreen() {
         onClose={() => setFilterOpen(false)}
         query={query}
       />
-    </View>
+    </BlurSurface>
   );
 }
 
@@ -566,7 +585,7 @@ const styles = StyleSheet.create({
   },
   inputWrap: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -591,7 +610,7 @@ const styles = StyleSheet.create({
   },
   filterBtn: {
     width: 44,
-    height: 44,
+    minHeight: 44,
     borderRadius: Radius.lg,
     backgroundColor: Colors.primary,
     alignItems: 'center',
@@ -630,7 +649,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
-    height: 51,
+    minHeight: 51,
   },
   autocompleteRowBorder: {
     borderBottomWidth: 1,
@@ -656,7 +675,7 @@ const styles = StyleSheet.create({
   autocompleteBtn: {
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
-    height: 47,
+    minHeight: 47,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.lg,

@@ -1,7 +1,18 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { ArrowRight, CheckCircle2, ChevronRight, History } from "lucide-react-native";
+import React, { useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useRouter, type Href } from "expo-router";
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  History,
+} from "lucide-react-native";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Button } from "@/components/ui/Button";
@@ -10,12 +21,21 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { SyncBanner } from "@/components/SyncBanner";
 import { useHydrated, useMetrics } from "@/lib/repository";
+import { setStockReturnRoute } from "@/lib/tab-history";
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { height, fontScale } = useWindowDimensions();
+  const compact = height < 760 || fontScale > 1.1;
+  const openCard = (route: Href) => {
+    if (route === "/stock") setStockReturnRoute("/");
+    router.push(route);
+  };
   const metrics = useMetrics();
   const hydrated = useHydrated();
   const empty = metrics.expired === 0 && metrics.near === 0;
+  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+  const [focusedCard, setFocusedCard] = useState<string | null>(null);
 
   const cards = [
     {
@@ -55,19 +75,23 @@ export default function DashboardScreen() {
           <SyncBanner />
         </>
       }
-      scroll={false}
-      bottomInset={false}
+      scroll={compact}
+      bottomInset={compact}
+      contentContainerStyle={compact ? styles.scrollContent : undefined}
     >
-      <View style={styles.container}>
+      <View style={[styles.container, compact && styles.containerCompact]}>
         {!hydrated ? (
           <View
-            style={styles.cardsGroup}
+            style={[styles.cardsGroup, compact && styles.cardsGroupCompact]}
             accessible
             accessibilityLabel="Cargando métricas"
             accessibilityState={{ busy: true }}
           >
             {cards.map((card) => (
-              <Card key={card.label} style={styles.kpi}>
+              <Card
+                key={card.label}
+                style={[styles.kpi, compact && styles.kpiCompact]}
+              >
                 <View style={styles.skeleton} />
               </Card>
             ))}
@@ -76,7 +100,10 @@ export default function DashboardScreen() {
           <View style={styles.emptyWrap}>
             <EmptyState
               icon={
-                <CheckCircle2 size={Spacing.lg * 2} color={Colors.success.text} />
+                <CheckCircle2
+                  size={Spacing.lg * 2}
+                  color={Colors.success.text}
+                />
               }
               title="¡Stock al día!"
               description="No hay medicamentos vencidos ni próximos a vencer en los estantes."
@@ -85,9 +112,12 @@ export default function DashboardScreen() {
             <Button
               label="Consultar stock general"
               icon={
-                <ArrowRight size={Typography.scale.brand} color={Colors.white} />
+                <ArrowRight
+                  size={Typography.scale.brand}
+                  color={Colors.white}
+                />
               }
-              onPress={() => router.push("/stock")}
+              onPress={() => openCard("/stock")}
             />
 
             <Text style={styles.note}>
@@ -108,23 +138,38 @@ export default function DashboardScreen() {
               </Text>
             </Card>
 
-            <View style={styles.cardsGroup}>
+            <View
+              style={[styles.cardsGroup, compact && styles.cardsGroupCompact]}
+            >
               {cards.map((card) => (
                 <Pressable
                   key={card.label}
                   accessibilityRole="button"
                   accessibilityLabel={`${card.label}: ${card.value}. ${card.description}`}
-                  onPress={() => router.push(card.route)}
+                  onPress={() => openCard(card.route)}
+                  onHoverIn={() => setHoveredCard(card.label)}
+                  onHoverOut={() => setHoveredCard(null)}
+                  onFocus={() => setFocusedCard(card.label)}
+                  onBlur={() => setFocusedCard(null)}
                   style={({ pressed }) => [
                     styles.cardPress,
-                    { opacity: pressed ? 0.85 : 1 },
+                    compact && styles.cardPressCompact,
+                    {
+                      opacity: pressed
+                        ? 0.75
+                        : hoveredCard === card.label
+                          ? 0.75
+                          : 1,
+                    },
+                    focusedCard === card.label && styles.cardFocused,
                   ]}
                 >
                   <Card
-                    style={{
-                      ...styles.kpi,
-                      backgroundColor: card.background,
-                    }}
+                    style={[
+                      styles.kpi,
+                      compact && styles.kpiCompact,
+                      { backgroundColor: card.background },
+                    ]}
                     accent={card.color}
                   >
                     <View style={styles.kpiInfo}>
@@ -193,10 +238,19 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+  },
   container: {
     flex: 1,
     justifyContent: "space-between",
     gap: Spacing.md,
+  },
+  containerCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+    justifyContent: "flex-start",
   },
   banner: {
     paddingHorizontal: Spacing.lg,
@@ -226,8 +280,25 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     justifyContent: "space-between",
   },
+  cardsGroupCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+    justifyContent: "flex-start",
+  },
   cardPress: {
     flex: 1,
+    borderRadius: Radius.lg,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  cardPressCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+  },
+  cardFocused: {
+    borderColor: Colors.primary,
   },
   kpi: {
     flex: 1,
@@ -242,6 +313,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     shadowRadius: 0,
     elevation: 0,
+  },
+  kpiCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
   },
   tagRow: {
     flexDirection: "row",

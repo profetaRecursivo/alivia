@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   KeyboardAvoidingView,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { Button, Chip, Sheet } from '@/components/ui';
+import { useBlur } from '@/components/ui/BlurSurface';
 import { isoDaysFromToday, normalizeSearch, toISODate } from '@/lib/format';
 import type { Movement, MovementType } from '@/lib/demo-data';
 
@@ -235,6 +236,14 @@ export function FiltroHistorialSheet({
   onClose,
   countResults,
 }: Props) {
+  const { show: showBlur, hide: hideBlur } = useBlur();
+
+  useEffect(() => {
+    if (!visible) return;
+    showBlur();
+    return () => hideBlur();
+  }, [visible, showBlur, hideBlur]);
+
   return (
     <Modal
       visible={visible}
