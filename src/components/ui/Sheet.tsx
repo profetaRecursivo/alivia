@@ -181,6 +181,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.sheet,
     borderTopRightRadius: Radius.sheet,
     paddingHorizontal: Spacing.gutter,
+    maxHeight: '92%',
+    overflow: 'hidden',
     ...Shadows.sheet,
   },
   grabber: {
@@ -218,6 +220,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
-  body: { gap: Spacing.md },
+  body: { gap: Spacing.md, flexShrink: 1 },
   footer: { marginTop: Spacing.lg, gap: Spacing.sm },
 });

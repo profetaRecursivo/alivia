@@ -1,6 +1,7 @@
 import React from "react";
 import { Tabs, usePathname, useRouter, type Href } from "expo-router";
 import { VencimientosIcon, StockIcon } from "@/components/ui/TabIcons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors, Typography } from "@/constants/theme";
 import {
   getLastVencimientosRoute,
@@ -17,6 +18,7 @@ export default function TabLayout() {
   const theme = Colors.light;
   const router = useRouter();
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -28,8 +30,8 @@ export default function TabLayout() {
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: 68 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 10),
           paddingTop: 6,
         },
         tabBarLabelStyle: {

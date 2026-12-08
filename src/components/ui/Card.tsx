@@ -1,10 +1,16 @@
 import React from 'react';
-import { StyleSheet, View, ViewStyle, TouchableOpacity } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+  TouchableOpacity,
+} from 'react-native';
 import { Colors, Radius, Shadows, Spacing } from '@/constants/theme';
 
 type Props = {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /** Borde de énfasis semántico (p. ej. tarjeta crítica). */
   accent?: string;
   onPress?: () => void;
