@@ -179,6 +179,10 @@ function LotCard({ lot }: LotCardProps) {
 
 export default function StockScreen() {
   const router = useRouter();
+  const goHome = () => {
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/');
+  };
   const hydrated = useHydrated();
   const lots = useLots(); // ya ordenado FEFO
 
@@ -345,22 +349,12 @@ export default function StockScreen() {
     <BlurSurface style={styles.root}>
       <AppHeader
         back
-        onBrandPress={() => {
-          if (router.canDismiss()) {
-            router.dismissAll();
-          } else {
-            router.replace('/');
-          }
-        }}
+        onBrandPress={goHome}
         onBack={() => {
           const target = takeStockReturnRoute();
 
           if (target === '/') {
-            if (router.canDismiss()) {
-              router.dismissTo('/');
-            } else {
-              router.navigate('/');
-            }
+            goHome();
             return;
           }
 
